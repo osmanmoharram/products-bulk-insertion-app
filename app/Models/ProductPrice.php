@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Currency;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,6 +23,13 @@ class ProductPrice extends Model
         'tax_rate',
         'currency',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'currency' => Currency::class,
+        ];
+    }
 
     public function product(): BelongsTo
     {

@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\LengthHeightUnit;
-use App\Enums\WeightUnit;
+use App\Actions\GenerateSkuCode;
+use App\Enums\Currency;
+use App\Enums\Locale;
+use App\Enums\Unit;
 use App\Models\Product;
+use App\Services\GenerateSku;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,23 +30,77 @@ class StoreProductRequest extends FormRequest
     {
         return [
             /** Product */
-            'sku' => ['required', 'string', 'max:100', Rule::unique(Product::class, 'sku')],
+            'weight' => ['required', 'numeric', 'min:0'],
             'length' => ['nullable', 'numeric', 'min:0'],
             'height' => ['nullable', 'numeric', 'min:0'],
-            'weight' => ['required', 'numeric', 'min:0'],
-            'length_height_unit' => ['nullable', Rule::in(LengthHeightUnit::cases())],
-            'weight_unit' => ['required', Rule::in(WeightUnit::cases())],
+            'dimensions_unit' => ['nullable', Rule::in(Unit::forDimensions())],
+            'weight_unit' => ['required', Rule::in(Unit::forWeight())],
 
             /** Product Translations */
             'translations' => ['required', 'array', 'min:1'],
-            'translations.*.locale' => ['required', 'string', 'max:10'],
+            'translations.*.locale' => ['required', Rule::in(Locale::cases())],
             'translations.*.name' => ['required', 'string', 'max:255'],
-            'translations.*.description' => ['nullable', 'string', 'max:1000'],
+            'translations.*.description' => ['nullable', 'string', 'max:5000'],
 
             /** Product Price */
             'price' => ['required', 'numeric', 'min:0'],
-            'tax_rate' => ['required', 'numeric', 'min:0', 'max:1'],
-            'currency' => ['required', 'string', 'max:3'],
+            'currency' => ['required', Rule::in(Currency::cases())],
+            'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
+    }
+
+    /**
+     * Configure the validator instance.
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            $translations = $this->input('translations');
+
+            if (is_array($translations) && isset($translations[0])) {
+                $firstTranslationLocale = $translations[0]['locale'] ?? null;
+
+                if ($firstTranslationLocale !== Locale::AR->value) {
+                    $validator->errors()->add('translations.0.locale', 'The first translation locale must be Arabic (ar).');
+                }
+            }
+        });
+    }
+
+    /**
+     * @return array<string, int|float|string>
+     */
+    public function productAttributes(): array
+    {
+        return $this->safe()
+            ->merge(['user_id' => $this->user()->id])
+            ->only([
+                'user_id',
+                'weight',
+                'weight_unit',
+                'length',
+                'height',
+                'dimensions_unit',
+            ]);
+    }
+
+    /**
+     * @return array<string, int|float|string>
+     */
+    public function translationsAttributes(): array
+    {
+        return $this->safe()->only(['translations'])['translations'];
+    }
+
+    /**
+     * @return array<string, int|float|string>
+     */
+    public function priceAttributes(): array
+    {
+        return $this->safe()->only([
+            'price',
+            'currency',
+            'tax_rate',
+        ]);
     }
 }

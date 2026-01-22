@@ -1,8 +1,7 @@
 <?php
 
-use App\Enums\WeightUnit;
+use App\Enums\Unit;
 use App\Enums\ProductStatus;
-use App\Enums\LengthHeightUnit;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
@@ -17,14 +16,16 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->string('sku')->unique();
+            $table->string('sku');
             $table->decimal('length', 10, 2)->nullable();
             $table->decimal('height', 10, 2)->nullable();
             $table->decimal('weight', 10, 2);
-            $table->enum('length_height_unit', LengthHeightUnit::cases());
-            $table->enum('weight_unit', WeightUnit::cases());
+            $table->enum('dimensions_unit', Unit::forDimensions());
+            $table->enum('weight_unit', Unit::forWeight());
             $table->enum('status', ProductStatus::cases())->default(ProductStatus::PENDING);
             $table->timestamps();
+
+            $table->unique(['user_id', 'sku']);
         });
 
     }

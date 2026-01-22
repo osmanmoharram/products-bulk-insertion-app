@@ -1,8 +1,9 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use App\Enums\Currency;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Migrations\Migration;
 
 return new class extends Migration
 {
@@ -13,11 +14,12 @@ return new class extends Migration
     {
         Schema::create('product_prices', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
             $table->decimal('price', 10, 2);
-            $table->decimal('tax_rate', 5, 4)->default(0); // e.g. 0.1500 for 15%
-            $table->enum('currency', ['SAR', 'USD']);
+            $table->unsignedSmallInteger('tax_rate')->default(0);
+            $table->enum('currency', Currency::cases());
             $table->timestamps();
+
             $table->unique(['product_id', 'currency']);
         });
     }

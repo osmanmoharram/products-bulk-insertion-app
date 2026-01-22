@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use App\Enums\LengthHeightUnit;
 use App\Enums\ProductStatus;
-use App\Enums\WeightUnit;
+use App\Enums\Unit;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,7 +37,7 @@ class Product extends Model
         'length',
         'height',
         'weight',
-        'length_height_unit',
+        'dimensions_unit',
         'weight_unit',
         'status',
     ];
@@ -46,9 +46,19 @@ class Product extends Model
     {
         return [
             'status' => ProductStatus::class,
-            'length_height_unit' => LengthHeightUnit::class,
-            'weight_unit' => WeightUnit::class,
+            'dimensions_unit' => Unit::class,
+            'weight_unit' => Unit::class,
         ];
+    }
+
+    public static function booted()
+    {
+        static::creating(function ($product) {
+            $prefix = 'PROD';
+            $skuNumber = str_pad((User::findOrFail($product->user_id)->products_count + 1), 3, '0', STR_PAD_LEFT);
+
+            $product->sku = sprintf('%s-%s', $prefix, $skuNumber);
+        });
     }
 
     public function user(): BelongsTo
@@ -64,5 +74,37 @@ class Product extends Model
     public function price(): HasOne
     {
         return $this->hasOne(ProductPrice::class);
+    }
+
+    /**
+     * @param  array<int, array<string, string>>  $translations
+     * @return Collection<int, ProductTranslation>
+     */
+    public function createTranslations($translations): Collection
+    {
+        return $this->translations()->createMany($translations);
+    }
+
+    public function createPrice($priceAttributes): ProductPrice
+    {
+        return $this->price()->create($priceAttributes);
+    }
+
+    /**
+     * @param  array<int, array<string, string>>  $translations
+     * @return Collection<int, ProductTranslation>
+     */
+    public function updateTranslations($translations): Collection
+    {
+        $this->translations()->delete();
+
+        return $this->translations()->createMany($translations);
+    }
+
+    public function updatePrice($priceAttributes): ProductPrice
+    {
+        $this->price()->delete();
+
+        return $this->price()->create($priceAttributes);
     }
 }

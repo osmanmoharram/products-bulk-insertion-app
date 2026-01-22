@@ -30,12 +30,14 @@ class AuthenticatedUserController extends Controller
 
         $request->authenticate($user);
 
-        /** @var string */
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = $user->currentAccessToken();
+        if (!$token || $token->expires_at->isPast()) {
+            $token = $user->createToken('auth_token');
+        }
 
         return response()->json([
             'user' => $user,
-            'token' => $token,
+            'token' => $token->plainTextToken,
         ]);
     }
 

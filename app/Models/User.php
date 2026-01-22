@@ -28,7 +28,6 @@ class User extends Authenticatable
         'slug',
         'email',
         'password',
-        'products_count',
     ];
 
     /**

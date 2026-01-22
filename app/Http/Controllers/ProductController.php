@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Models\ProductPrice;
+use App\Models\ProductTranslation;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -25,19 +28,25 @@ class ProductController extends Controller
      */
     public function store(StoreProductRequest $request): JsonResponse
     {
-        $product = Product::create([
-            'user_id' => $request->user()->id,
-            'sku' => $request->sku,
-            'length' => $request->length,
-            'height' => $request->height,
-            'weight' => $request->weight,
-            'length_height_unit' => $request->length_height_unit,
-            'weight_unit' => $request->weight_unit,
+        /** @var Product */
+        $product = DB::transaction(function () use ($request): Product {
+            /** @var Product */
+            $product = Product::create($request->productAttributes());
 
+            /** @var Collection<ProductTranslation> */
+            $translations = $product->createTranslations($request->translationsAttributes());
 
-        ]);
+            /** @var ProductPrice */
+            $price = $product->createPrice($request->priceAttributes());
 
-        $product->load('user:id,name,slug,products_count');
+            $product->user()->increment('products_count');
+
+            return $product->setRelations([
+                'user' => $request->user(),
+                'translations' => $translations,
+                'price' => $price,
+            ]);
+        });
 
         return (new ProductResource($product))->response()->setStatusCode(201);
     }
@@ -45,24 +54,46 @@ class ProductController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Product $product): JsonResponse
     {
-        //
+        return (new ProductResource($product))->response();
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateProductRequest $request, Product $product): JsonResponse
     {
-        //
+        $product = DB::transaction(function () use ($request, $product) {
+            $product->update($request->productAttributes());
+
+            $product->setRelation('user', $request->user());
+
+            if ($request->has('translations')) {
+                $product->setRelation('translations', $product->updateTranslations($request->translationsAttributes()));
+            }
+
+            if ($request->hasAny(['price', 'currency', 'tax_rate'])) {
+                $product->price()->update($request->priceAttributes());
+            }
+
+            return $product->load('price');
+        });
+
+        return (new ProductResource($product))->response();
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Product $product): JsonResponse
     {
-        //
+        DB::transaction(function () use ($product) {
+            $product->user()->decrement('products_count');
+
+            $product->delete();
+        });
+
+        return response()->json(['message' => 'Product deleted successfully']);
     }
 }

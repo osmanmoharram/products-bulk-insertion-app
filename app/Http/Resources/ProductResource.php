@@ -22,13 +22,16 @@ class ProductResource extends JsonResource
             'length' => $this->resource->length,
             'height' => $this->resource->height,
             'weight' => $this->resource->weight,
-            'unit' => $this->resource->unit,
+            'dimensions_unit' => $this->resource->dimensions_unit,
+            'weight_unit' => $this->resource->weight_unit,
             'status' => $this->resource->status,
             'user' => [
                 'name' => $this->resource->user->name,
                 'slug' => $this->resource->user->slug,
                 'products_count' => $this->resource->user->products_count,
             ],
+            'translations' => $this->resource->translations,
+            'price' => $this->resource->price,
         ];
     }
 }
