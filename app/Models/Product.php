@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\LengthHeightUnit;
 use App\Enums\ProductStatus;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Enums\WeightUnit;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int $id
@@ -16,7 +18,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * @property float|null $length
  * @property float|null $height
  * @property float|null $weight
- * @property string|null $unit
+ * @property string|null $length_height_unit
+ * @property string|null $weight_unit
  * @property string $status
  * @property \Illuminate\Support\Carbon $created_at
  * @property \Illuminate\Support\Carbon $updated_at
@@ -34,7 +37,8 @@ class Product extends Model
         'length',
         'height',
         'weight',
-        'unit',
+        'length_height_unit',
+        'weight_unit',
         'status',
     ];
 
@@ -42,6 +46,8 @@ class Product extends Model
     {
         return [
             'status' => ProductStatus::class,
+            'length_height_unit' => LengthHeightUnit::class,
+            'weight_unit' => WeightUnit::class,
         ];
     }
 

@@ -123,4 +123,5 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'api_version' => env('APP_API_VERSION', 'v1'),
 ];

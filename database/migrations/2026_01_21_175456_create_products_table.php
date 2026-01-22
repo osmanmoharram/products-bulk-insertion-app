@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\WeightUnit;
 use App\Enums\ProductStatus;
+use App\Enums\LengthHeightUnit;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
@@ -18,8 +20,9 @@ return new class extends Migration
             $table->string('sku')->unique();
             $table->decimal('length', 10, 2)->nullable();
             $table->decimal('height', 10, 2)->nullable();
-            $table->decimal('weight', 10, 2)->nullable();
-            $table->enum('unit', ['g', 'kg', 'inch', 'm', 'cm'])->nullable();
+            $table->decimal('weight', 10, 2);
+            $table->enum('length_height_unit', LengthHeightUnit::cases());
+            $table->enum('weight_unit', WeightUnit::cases());
             $table->enum('status', ProductStatus::cases())->default(ProductStatus::PENDING);
             $table->timestamps();
         });
