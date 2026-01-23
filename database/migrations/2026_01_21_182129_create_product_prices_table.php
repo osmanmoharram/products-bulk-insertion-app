@@ -1,9 +1,9 @@
 <?php
 
 use App\Enums\Currency;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -19,6 +19,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('tax_rate')->default(0);
             $table->enum('currency', Currency::cases());
             $table->timestamps();
+            $table->softDeletes();
 
             $table->unique(['product_id', 'currency']);
         });

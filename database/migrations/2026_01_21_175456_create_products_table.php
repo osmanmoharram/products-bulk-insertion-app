@@ -1,10 +1,10 @@
 <?php
 
-use App\Enums\Unit;
 use App\Enums\ProductStatus;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
+use App\Enums\Unit;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -24,6 +24,7 @@ return new class extends Migration
             $table->enum('weight_unit', Unit::forWeight());
             $table->enum('status', ProductStatus::cases())->default(ProductStatus::PENDING);
             $table->timestamps();
+            $table->softDeletes();
 
             $table->unique(['user_id', 'sku']);
         });
