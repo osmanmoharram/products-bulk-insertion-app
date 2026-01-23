@@ -48,6 +48,13 @@ class ProductController extends Controller
             ]);
         });
 
+        activity()
+            ->withProperties([
+                'product_id' => $product->id,
+                'product_sku' => $product->sku,
+            ])
+            ->log('New product was created at ' . now()->toDateTimeString());
+
         return (new ProductResource($product))->response()->setStatusCode(201);
     }
 
@@ -80,6 +87,13 @@ class ProductController extends Controller
             return $product->load('price');
         });
 
+        activity()
+            ->withProperties([
+                'product_id' => $product->id,
+                'product_sku' => $product->sku,
+            ])
+            ->log('Product was updated at ' . now()->toDateTimeString());
+
         return (new ProductResource($product))->response();
     }
 
@@ -93,6 +107,13 @@ class ProductController extends Controller
 
             $product->delete();
         });
+
+        activity()
+            ->withProperties([
+                'product_id' => $product->id,
+                'product_sku' => $product->sku,
+            ])
+            ->log('Product was deleted at ' . now()->toDateTimeString());
 
         return response()->json(['message' => 'Product deleted successfully']);
     }

@@ -35,6 +35,10 @@ class AuthenticatedUserController extends Controller
             $token = $user->createToken('auth_token');
         }
 
+        activity()
+            ->withProperties(['user_id' => $user->id])
+            ->log('User logged in at ' . now()->toDateTimeString());
+
         return response()->json([
             'user' => $user,
             'token' => $token->plainTextToken,
@@ -49,6 +53,10 @@ class AuthenticatedUserController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
+
+        activity()
+            ->withProperties(['user_id' => $request->user()->id])
+            ->log('User logged out at ' . now()->toDateTimeString());
 
         return response()->json(['message' => 'Logged out']);
     }

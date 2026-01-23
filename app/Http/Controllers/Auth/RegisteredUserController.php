@@ -24,6 +24,10 @@ class RegisteredUserController extends Controller
         /** @var User */
         $user = User::create($request->validated());
 
+        activity()
+            ->withProperties(['user_id' => $user->id])
+            ->log('New user was created at ' . now()->toDateTimeString());
+
         return response()->json([
             'user' => $user,
             'token' => $user->createToken('auth-token')->plainTextToken

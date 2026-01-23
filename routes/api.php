@@ -3,8 +3,8 @@
 use App\Enums\Locale;
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -37,16 +37,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
             $reader = SimpleExcelReader::create($filePath);
             $rows = $reader->getRows();
 
-            $totalRowsCount = $rows->count();   
+            $totalRowsCount = $rows->count();
             $createdProductsCount = 0;
             $updatedProductsCount = 0;
-            $failedProductsCount = 0;   
+            $failedProductsCount = 0;
 
-            $errors = [];   
+            $errors = [];
 
             $rows
                 ->map(fn ($row) => collect($row))
-                ->each(function ($row) use ($request, $totalRowsCount, &$createdProductsCount, &$updatedProductsCount, &$failedProductsCount, &$errors) {
+                ->each(function ($row) use ($request, &$createdProductsCount, &$updatedProductsCount, &$failedProductsCount, &$errors) {
                     if (! $row->has('weight')) {
                         $failedProductsCount++;
 
@@ -146,7 +146,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                             'price' => $row->get('price'),
                             'currency' => $row->get('currency'),
                             'tax_rate' => $row->get('tax_rate'),
-                        ]); 
+                        ]);
 
                         return;
                     }
@@ -190,8 +190,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
                     $product->user()->increment('products_count');
 
-                    $createdProductsCount++;    
+                    $createdProductsCount++;
                 });
+
+            activity()->log('Products were imported successfully from csv file at ' . now()->toDateTimeString());
 
             return response()->json([
                 'message' => 'Products imported successfully',
@@ -204,10 +206,69 @@ Route::middleware(['auth:sanctum'])->group(function () {
         })->name('store');
 
         Route::get('/template', function () {
+            $filePath = storage_path('app/public/products/tempate.csv');
 
+            if (! file_exists($filePath)) {
+                return response()->json(['message' => 'File not found'], 404);
+            }
+
+            return response()->download($filePath, 'template.csv');
+        });
+
+        Route::get('/export', function () {
+            $headers = [
+                'sku',
+                'name_ar',
+                'name_en',
+                'description_ar',
+                'description_en',
+                'price',
+                'tax_rate',
+                'currency',
+                'length',
+                'height',
+                'weight',
+                'dimensions_unit',
+                'weight_unit',
+            ];
+
+            $exampleRow = [
+                'PROD-001',
+                'آيفون 14 برو ماكس',
+                'iPhone 14 pro max',
+                'آخر إصدار من جوال آيفون بأحدث التقنيات',
+                'Latest iPhone with the latest features',
+                '1500.23',
+                '15',
+                'USD',
+                '33.35',
+                '153.65',
+                '185',
+                'cm',
+                'g',
+            ];
+
+            $filename = 'products_template.csv';
+            $handle = fopen('php://output', 'w');
+
+            // Add BOM for proper UTF-8 handling in Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, $headers);
+            fputcsv($handle, $exampleRow);
+
+            fclose($handle);
+
+            return response('', 200)
+                ->header('Content-Type', 'text/csv; charset=UTF-8')
+                ->header('Content-Disposition', "attachment; filename=\"$filename\"");
         })->name('template');
 
-        Route::get('/history', function () {})->name('history');
+        Route::get('/history', function () {
+            $activities = Activity::all();
+
+            return response()->json($activities);
+        })->name('history');
     });
 });
 
