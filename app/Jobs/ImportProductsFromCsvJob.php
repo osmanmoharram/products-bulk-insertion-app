@@ -95,7 +95,9 @@ class ImportProductsFromCsvJob implements ShouldQueue
                     $product = Product::where([
                         'user_id' => $this->userId,
                         'sku' => $row['sku']
-                    ])->first();
+                    ])
+
+                        ->first();
 
                     if ($product) {
                         // Update existing product

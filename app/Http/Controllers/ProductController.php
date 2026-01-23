@@ -9,16 +9,52 @@ use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\ProductTranslation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class ProductController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $products = Product::with('user:id,name,slug,products_count')->simplePaginate(50);
+        $products = QueryBuilder::for(Product::class)
+            ->with(['user:id,name,slug,products_count', 'translations', 'price'])
+            ->allowedFilters([
+                AllowedFilter::partial('sku'),
+                AllowedFilter::exact('user_id'),
+                AllowedFilter::exact('status'),
+                AllowedFilter::exact('currency', 'price.currency'),
+                AllowedFilter::exact('weight_unit'),
+                AllowedFilter::exact('dimensions_unit'),
+                AllowedFilter::exact('locale', 'translations.locale'),
+                AllowedFilter::partial('name', 'translations.name'),
+                AllowedFilter::partial('description', 'translations.description'),
+                AllowedFilter::scope('min_price', 'priceMin'),
+                AllowedFilter::scope('max_price', 'priceMax'),
+                AllowedFilter::scope('min_weight', 'weightMin'),
+                AllowedFilter::scope('max_weight', 'weightMax'),
+                AllowedFilter::scope('min_length', 'lengthMin'),
+                AllowedFilter::scope('max_length', 'lengthMax'),
+                AllowedFilter::scope('min_height', 'heightMin'),
+                AllowedFilter::scope('max_height', 'heightMax'),
+            ])
+            ->allowedSorts([
+                AllowedSort::field('sku'),
+                AllowedSort::field('weight'),
+                AllowedSort::field('length'),
+                AllowedSort::field('height'),
+                AllowedSort::field('created_at'),
+                AllowedSort::field('updated_at'),
+                AllowedSort::field('name', 'translations.name'),
+                AllowedSort::field('price', 'price.price'),
+            ])
+            ->defaultSort('-created_at')
+            ->simplePaginate(min($request->get('per_page', 50), 100));
 
         return ProductResource::collection($products)->response();
     }
@@ -52,8 +88,9 @@ class ProductController extends Controller
             ->withProperties([
                 'product_id' => $product->id,
                 'product_sku' => $product->sku,
+                'user_id' => $product->user_id,
             ])
-            ->log('New product was created at ' . now()->toDateTimeString());
+            ->log(__('messages.product_created', ['time' => now()->toDateTimeString()]));
 
         return (new ProductResource($product))->response()->setStatusCode(201);
     }
@@ -92,7 +129,7 @@ class ProductController extends Controller
                 'product_id' => $product->id,
                 'product_sku' => $product->sku,
             ])
-            ->log('Product was updated at ' . now()->toDateTimeString());
+            ->log(__('messages.product_updated', ['time' => now()->toDateTimeString()]));
 
         return (new ProductResource($product))->response();
     }
@@ -113,7 +150,7 @@ class ProductController extends Controller
                 'product_id' => $product->id,
                 'product_sku' => $product->sku,
             ])
-            ->log('Product was deleted at ' . now()->toDateTimeString());
+            ->log(__('messages.product_deleted', ['time' => now()->toDateTimeString()]));
 
         return response()->json(['message' => 'Product deleted successfully']);
     }

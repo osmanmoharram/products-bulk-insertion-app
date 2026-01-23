@@ -2,15 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Models\User;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
-use Laravel\Fortify\Fortify;
-use Illuminate\Routing\Controller;
-use App\Actions\Auth\CreateNewUser;
-use Illuminate\Auth\Events\Registered;
 use App\Http\Requests\Auth\RegisterRequest;
-use Laravel\Fortify\Contracts\RegisterResponse;
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Routing\Controller;
 
 class RegisteredUserController extends Controller
 {
@@ -26,11 +21,11 @@ class RegisteredUserController extends Controller
 
         activity()
             ->withProperties(['user_id' => $user->id])
-            ->log('New user was created at ' . now()->toDateTimeString());
+            ->log(__('messages.user_registered', ['time' => now()->toDateTimeString()]));
 
         return response()->json([
             'user' => $user,
-            'token' => $user->createToken('auth-token')->plainTextToken
+            'token' => $user->createToken('auth-token')->plainTextToken,
         ]);
     }
 }

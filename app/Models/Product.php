@@ -109,4 +109,49 @@ class Product extends Model
 
         return $this->price()->create($priceAttributes);
     }
+
+    // Query Builder Scopes for range filters
+    public function scopePriceMin($query, $value)
+    {
+        return $query->whereHas('price', function ($q) use ($value) {
+            $q->where('price', '>=', $value);
+        });
+    }
+
+    public function scopePriceMax($query, $value)
+    {
+        return $query->whereHas('price', function ($q) use ($value) {
+            $q->where('price', '<=', $value);
+        });
+    }
+
+    public function scopeWeightMin($query, $value)
+    {
+        return $query->where('weight', '>=', $value);
+    }
+
+    public function scopeWeightMax($query, $value)
+    {
+        return $query->where('weight', '<=', $value);
+    }
+
+    public function scopeLengthMin($query, $value)
+    {
+        return $query->where('length', '>=', $value);
+    }
+
+    public function scopeLengthMax($query, $value)
+    {
+        return $query->where('length', '<=', $value);
+    }
+
+    public function scopeHeightMin($query, $value)
+    {
+        return $query->where('height', '>=', $value);
+    }
+
+    public function scopeHeightMax($query, $value)
+    {
+        return $query->where('height', '<=', $value);
+    }
 }
