@@ -2,12 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Actions\GenerateSkuCode;
+use App\Actions\SanitizeInput;
 use App\Enums\Currency;
 use App\Enums\Locale;
 use App\Enums\Unit;
 use App\Models\Product;
-use App\Services\GenerateSku;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -89,7 +88,16 @@ class StoreProductRequest extends FormRequest
      */
     public function translationsAttributes(): array
     {
-        return $this->safe()->only(['translations'])['translations'];
+        $translations = $this->safe()->only(['translations'])['translations'];
+
+        // Sanitize each translation to prevent XSS
+        return collect($translations)->map(function ($translation) {
+            return [
+                'locale' => $translation['locale'],
+                'name' => SanitizeInput::execute($translation['name']),
+                'description' => SanitizeInput::execute($translation['description'] ?? null),
+            ];
+        })->toArray();
     }
 
     /**

@@ -2,6 +2,96 @@
 
 A Laravel-based web application for bulk product management with CSV import/export functionality, advanced search capabilities, and multilingual support.
 
+## 🚀 Quick Start with Docker (Recommended for Contributors)
+
+### Prerequisites
+- Docker and Docker Compose installed
+- Git
+
+### 🐳 One-Command Setup
+
+1. **Clone the Repository:**
+```bash
+git clone https://github.com/osmanmoharram/products-bulk-insertion-app.git
+cd products-bulk-insertion-app
+```
+
+2. **Run the Setup Script:**
+```bash
+./docker-start.sh
+```
+
+🎉 **That's it!** The application will be available at:
+- 🌐 **Application**: http://localhost:8000
+- 🗄️ **phpMyAdmin**: http://localhost:8080
+
+The setup script automatically:
+- ✅ Creates `.env` file from template
+- ✅ Generates Laravel application key
+- ✅ Builds Docker containers
+- ✅ Starts all services (Nginx, PHP, MySQL, Redis)
+- ✅ Runs database migrations
+- ✅ Caches configuration for optimal performance
+
+---
+
+## 📋 Alternative: Manual Setup
+
+If you prefer not to use Docker, you can set up the application manually:
+
+### 1. Install Dependencies
+
+```bash
+composer install
+```
+
+### 2. Environment Configuration
+
+Copy the environment file and configure your database:
+
+```bash
+cp .env.example .env
+```
+
+Update the following variables in your `.env` file:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=products_bulk_insertion
+DB_USERNAME=your_username
+DB_PASSWORD=your_password
+
+# Queue configuration
+QUEUE_CONNECTION=redis
+
+# Application URL
+APP_URL=http://localhost:8000
+```
+
+### 3. Generate Application Key
+
+```bash
+php artisan key:generate
+```
+
+### 4. Run Database Migrations
+
+```bash
+php artisan migrate
+```
+
+### 5. Start the Application
+
+```bash
+php artisan serve
+```
+
+The application will be available at `http://localhost:8000`.
+
+---
+
 ## Features
 
 - **Product Management**: Create, read, update, and delete products with translations
@@ -312,11 +402,83 @@ Language files are located in:
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run the tests
-5. Submit a pull request
+We welcome contributions! Here's how to get started:
+
+### 🚀 Quick Contributor Setup
+
+1. **Fork and Clone:**
+```bash
+git clone https://github.com/YOUR_USERNAME/products-bulk-insertion-app.git
+cd products-bulk-insertion-app
+```
+
+2. **Start Development Environment:**
+```bash
+./docker-start.sh
+```
+
+3. **Run Tests:**
+```bash
+docker-compose exec app php artisan test
+```
+
+### 🔄 Development Workflow
+
+1. **Create Feature Branch:**
+```bash
+git checkout -b feature/your-feature-name
+```
+
+2. **Make Your Changes**
+   - Code your feature
+   - Add tests if applicable
+   - Ensure all tests pass: `docker-compose exec app php artisan test`
+
+3. **Test Your Changes:**
+```bash
+# Run specific tests
+docker-compose exec app php artisan test --filter YourTestName
+
+# Check code style
+docker-compose exec app php artisan code:check --paths=app/
+
+# Clear cache if needed
+docker-compose exec app php artisan cache:clear
+```
+
+4. **Commit and Push:**
+```bash
+git add .
+git commit -m "feat: add your feature description"
+git push origin feature/your-feature-name
+```
+
+5. **Create Pull Request**
+   - Provide clear description of changes
+   - Include screenshots if applicable
+   - Ensure all tests pass
+
+### 🧪 Testing Requirements
+
+- All existing tests must pass
+- New features should include tests
+- Code should follow PSR-12 standards
+- Ensure no security vulnerabilities
+
+### 📝 Development Tips
+
+- Use `docker-compose exec app bash` to access the application container
+- Logs are available with `docker-compose logs -f`
+- Database can be managed via phpMyAdmin at http://localhost:8080
+- Application runs at http://localhost:8000
+
+### 🐛 Bug Reports
+
+When reporting bugs, please include:
+- Steps to reproduce
+- Expected vs actual behavior
+- Environment details (Docker version, OS, etc.)
+- Relevant logs
 
 ## License
 
@@ -350,12 +512,53 @@ For issues and questions:
    php artisan optimize
    ```
 
-### Docker Deployment
+### Docker Deployment (Recommended)
 
-A `Dockerfile` and `docker-compose.yml` are included for containerized deployment:
+A complete Docker setup is included for easy development and deployment:
 
+#### Quick Start
 ```bash
-docker-compose up -d
+git clone <repository-url>
+cd products-bulk-insertion-app
+./docker-start.sh
 ```
 
-This will start the application, database, and Redis services.
+#### Docker Services Included
+- **Nginx** (port 8000) - Web server
+- **PHP 8.3 FPM** - Application server  
+- **MySQL 8.0** (port 3306) - Database
+- **Redis** (port 6379) - Cache/Queue
+- **phpMyAdmin** (port 8080) - Database management
+
+#### Docker Commands
+```bash
+# View logs
+docker-compose logs -f
+
+# Stop application
+docker-compose down
+
+# Restart services
+docker-compose restart
+
+# Run tests in Docker
+docker-compose exec app php artisan test
+
+# Access container shell
+docker-compose exec app bash
+```
+
+#### Manual Docker Commands
+```bash
+# Build and start containers
+docker-compose build
+docker-compose up -d
+
+# Run migrations
+docker-compose exec app php artisan migrate
+
+# Generate app key (if needed)
+docker-compose exec app php artisan key:generate
+```
+
+For detailed Docker setup, see [README_DOCKER.md](README_DOCKER.md).

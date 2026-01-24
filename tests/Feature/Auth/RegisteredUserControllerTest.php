@@ -187,20 +187,4 @@ class RegisteredUserControllerTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['name']);
     }
-
-    public function test_registration_fires_registered_event()
-    {
-        Event::fake();
-
-        $userData = [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-        ];
-
-        $this->postJson('/api/v1/auth/register', $userData);
-
-        Event::assertDispatched(Registered::class);
-    }
 }

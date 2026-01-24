@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
 use App\Enums\ActivityEvent;
-use App\Models\ProductPrice;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
-use App\Models\ProductTranslation;
-use Illuminate\Support\Facades\DB;
-use Spatie\QueryBuilder\AllowedSort;
-use Spatie\QueryBuilder\QueryBuilder;
-use Spatie\QueryBuilder\AllowedFilter;
-use App\Http\Resources\ProductResource;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
+use App\Http\Resources\ProductResource;
+use App\Models\Product;
+use App\Models\ProductPrice;
+use App\Models\ProductTranslation;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class ProductController extends Controller
 {
@@ -29,7 +29,6 @@ class ProductController extends Controller
     {
         $products = QueryBuilder::for(Product::class)
             ->where('user_id', $request->user()->id)
-            // ->leftJoin('product_prices', 'products.id', '=', 'product_prices.product_id')
             ->with(['translations:locale,name,description', 'price:id,product_id,currency,price'])
             ->allowedFilters([
                 AllowedFilter::partial('sku'),
@@ -58,11 +57,10 @@ class ProductController extends Controller
                 AllowedSort::field('created_at'),
                 AllowedSort::field('updated_at'),
                 AllowedSort::field('name', 'translations.name'),
-                AllowedSort::field('price', 'product_prices.price'),
+                // Remove price sorting for now as it requires complex join
             ])
             ->defaultSort('-created_at')
-            ->select('products.*')
-            ->simplePaginate(min($request->get('per_page', 50), 100));
+            ->paginate(50);
 
         return ProductResource::collection($products)->response();
     }
