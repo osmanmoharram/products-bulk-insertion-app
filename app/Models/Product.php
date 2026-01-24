@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\ProductStatus;
 use App\Enums\Unit;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +20,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property float|null $weight
  * @property string|null $length_height_unit
  * @property string|null $weight_unit
- * @property string $status
  * @property \Illuminate\Support\Carbon $created_at
  * @property \Illuminate\Support\Carbon $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -41,7 +39,6 @@ class Product extends Model
         'weight',
         'dimensions_unit',
         'weight_unit',
-        'status',
     ];
 
     protected function casts(): array
@@ -50,7 +47,6 @@ class Product extends Model
             'length' => 'float',
             'height' => 'float',
             'weight' => 'float',
-            'status' => ProductStatus::class,
             'dimensions_unit' => Unit::class,
             'weight_unit' => Unit::class,
         ];
@@ -92,7 +88,7 @@ class Product extends Model
             $createdTranslations->push($this->translations()->create($translation));
         });
 
-        return $createdTranslations;
+        return new \Illuminate\Database\Eloquent\Collection($createdTranslations);
     }
 
     public function createPrice($priceAttributes): ProductPrice
@@ -120,12 +116,13 @@ class Product extends Model
             $updatedTranslations->push($updatedTranslation);
         });
 
-        return $updatedTranslations;
+        return new Collection($updatedTranslations);
     }
 
     public function updatePrice($priceAttributes): ProductPrice
     {
-        return $this->price()->update($priceAttributes);
+        $this->price()->update($priceAttributes);
+        return $this->price()->first();
     }
 
     // Query Builder Scopes for range filters

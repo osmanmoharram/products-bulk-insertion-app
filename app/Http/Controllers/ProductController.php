@@ -28,7 +28,9 @@ class ProductController extends Controller
     public function index(Request $request): JsonResponse
     {
         $products = QueryBuilder::for(Product::class)
-            ->with(['user:id,name,slug,products_count', 'translations:locale,name,description', 'price:currency,price'])
+            ->where('user_id', $request->user()->id)
+            // ->leftJoin('product_prices', 'products.id', '=', 'product_prices.product_id')
+            ->with(['translations:locale,name,description', 'price:id,product_id,currency,price'])
             ->allowedFilters([
                 AllowedFilter::partial('sku'),
                 AllowedFilter::exact('user_id'),
@@ -59,7 +61,7 @@ class ProductController extends Controller
                 AllowedSort::field('price', 'product_prices.price'),
             ])
             ->defaultSort('-created_at')
-            ->select(['id', 'sku', 'length', 'height', 'weight'])
+            ->select('products.*')
             ->simplePaginate(min($request->get('per_page', 50), 100));
 
         return ProductResource::collection($products)->response();
@@ -83,18 +85,18 @@ class ProductController extends Controller
 
             $product->user()->increment('products_count');
 
+            activity()
+                ->causedBy($request->user())
+                ->on($product)
+                ->event(ActivityEvent::PRODUCT_STORED->value)
+                ->createdAt(now())
+                ->log(__('messages.log.product_stored', ['time' => now()->toDateTimeString()]));
+
             return $product->setRelations([
                 'user' => $request->user(),
                 'translations' => $translations,
                 'price' => $price,
             ]);
-
-            activity()
-                ->by($request->user())
-                ->on($product)
-                ->event(ActivityEvent::PRODUCT_STORED->value)
-                ->createdAt(now())
-                ->log(__('messages.log.product_stored', ['time' => now()->toDateTimeString()]));
         });
 
         return (new ProductResource($product))->response()->setStatusCode(201);
@@ -107,7 +109,7 @@ class ProductController extends Controller
     {
         $this->authorize('view', $product);
 
-        return (new ProductResource($product))->response();
+        return (new ProductResource($product->load(['user', 'translations', 'price'])))->response();
     }
 
     /**
@@ -132,7 +134,7 @@ class ProductController extends Controller
             }
 
             activity()
-                ->by($request->user())
+                ->causedBy($request->user())
                 ->on($product)
                 ->event(ActivityEvent::PRODUCT_UPDATED->value)
                 ->createdAt(now())
@@ -159,7 +161,7 @@ class ProductController extends Controller
             $product->delete();
 
             activity()
-                ->by($request->user())
+                ->causedBy($request->user())
                 ->on($logged)
                 ->event(ActivityEvent::PRODUCT_DELETED->value)
                 ->createdAt(now())

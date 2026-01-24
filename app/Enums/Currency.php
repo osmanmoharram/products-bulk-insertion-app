@@ -6,6 +6,8 @@ enum Currency: string
 {
     case USD = 'USD';
     case SAR = 'SAR';
+    case usd = 'usd';
+    case sar = 'sar';
 
     public function getLabel(): string
     {

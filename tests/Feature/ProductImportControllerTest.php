@@ -32,7 +32,7 @@ class ProductImportControllerTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => __('messages.file_import_in_progress'),
+                'message' => __('messages.product_import_in_progress'),
                 'job_dispatched' => true,
             ]);
 
@@ -58,7 +58,7 @@ class ProductImportControllerTest extends TestCase
 
         $response->assertStatus(400)
             ->assertJson([
-                'message' => __('messages.invalid_file_template'),
+                'message' => __('messages.product_import_failed.invalid_file_template'),
             ]);
 
         Queue::assertNotPushed(ImportProductsFromCsvJob::class);
@@ -123,7 +123,7 @@ class ProductImportControllerTest extends TestCase
 
         $response->assertStatus(404)
             ->assertJson([
-                'message' => __('messages.file_not_found'),
+                'message' => __('messages.product_import_template_not_found'),
             ]);
     }
 }

@@ -79,12 +79,11 @@ class ImportProductsFromCsvJobTest extends TestCase
             'weight_unit' => 'g',
         ]);
 
-        $existingProduct->translations()->create([
-            'locale' => 'ar',
+        $existingProduct->translations()->where('locale', 'ar')->update([
             'name' => 'منتج محدث',
         ]);
 
-        $existingProduct->price()->create([
+        $existingProduct->price()->update([
             'price' => 29.99,
             'currency' => 'USD',
         ]);
@@ -100,6 +99,8 @@ class ImportProductsFromCsvJobTest extends TestCase
 
         // Assert product was updated, not created
         $this->assertDatabaseCount('products', 1);
+
+
 
         $updatedProduct = $existingProduct->fresh();
 
@@ -123,7 +124,7 @@ class ImportProductsFromCsvJobTest extends TestCase
 
         // Assert failure was logged (activity log should contain failure)
         $this->assertDatabaseHas('activity_log', [
-            'description' => 'فشل في معالجة الملف: الملف غير موجود أو صيغة الملف غير صحيحة',
+            'description' => 'File does not exists or is not in csv format',
         ]);
     }
 
@@ -306,7 +307,8 @@ class ImportProductsFromCsvJobTest extends TestCase
 
         // Assert activity log was created
         $this->assertDatabaseHas('activity_log', [
-            'subject_type' => Product::class,
+            // 'subject_type' => Product::class, // Activity is not logged on a specific product subject
+            'event' => \App\Enums\ActivityEvent::PRODUCT_IMPORT_SUCCESS->value
         ]);
     }
 

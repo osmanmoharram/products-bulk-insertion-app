@@ -52,6 +52,19 @@ class ProductFactory extends Factory
      */
     public function configure(): static
     {
-        return $this;
+        return $this->afterCreating(function ($product) {
+            if ($this->withRelations) {
+                // Check if relations already exist to avoid duplication if manually created
+                if ($product->translations()->count() === 0) {
+                     // Create one AR and one EN translation
+                    \App\Models\ProductTranslation::factory()->state(['locale' => 'en'])->create(['product_id' => $product->id]);
+                    \App\Models\ProductTranslation::factory()->state(['locale' => 'ar'])->create(['product_id' => $product->id]);
+                }
+                
+                if (! $product->price) {
+                    \App\Models\ProductPrice::factory()->create(['product_id' => $product->id]);
+                }
+            }
+        });
     }
 }

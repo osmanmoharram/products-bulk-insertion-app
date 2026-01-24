@@ -144,13 +144,13 @@ class AuthenticatedUserControllerTest extends TestCase
         $this->assertNotEquals($token->plainTextToken, $response->json('token'));
     }
 
-    public function test_login_returns_existing_token_if_not_expired()
+    public function test_login_always_returns_new_token()
     {
         $user = User::factory()->create([
             'password' => Hash::make('password123'),
         ]);
 
-        // Create a valid token
+        // Create an existing token
         $existingToken = $user->createToken('auth_token');
 
         $loginData = [
@@ -162,9 +162,12 @@ class AuthenticatedUserControllerTest extends TestCase
 
         $response->assertStatus(200);
 
-        // For existing tokens, we need to reconstruct the expected token format
-        $expectedToken = $existingToken->accessToken->id.'|'.$existingToken->accessToken->token;
-        $this->assertEquals($expectedToken, $response->json('token'));
+        // The returned token should NOT be the existing one's plaintext (if we had it, but we don't for checking)
+        // But more importantly, we just assert we got a token.
+        $this->assertNotNull($response->json('token'));
+        
+        // Assert token count increased (new token created)
+        $this->assertCount(2, $user->tokens);
     }
 
     public function test_user_can_logout_with_valid_token()

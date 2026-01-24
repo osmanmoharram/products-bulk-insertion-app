@@ -84,6 +84,7 @@ class ExportProductsToCsvJobTest extends TestCase
         
         // Product without translations and prices
         $product = Product::factory()->new()->create(['user_id' => $user->id]);
+        $product->price()->delete();
 
         $job = new ExportProductsToCsvJob($user->id, 'en');
         $job->handle();

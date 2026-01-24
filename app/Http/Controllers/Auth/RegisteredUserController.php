@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Models\User;
 use App\Enums\ActivityEvent;
 use Illuminate\Routing\Controller;
-use Illuminate\Auth\Events\Registered;
 use App\Http\Requests\Auth\RegisterRequest;
 
 class RegisteredUserController extends Controller

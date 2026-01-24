@@ -103,7 +103,7 @@ class ExportProductsToCsvJob implements ShouldQueue
             ));
 
             activity()
-                ->by($user)
+                ->causedBy($user)
                 ->event(ActivityEvent::PRODUCT_EXPORT_SUCCESS->value)
                 ->log($activityMessage);
 

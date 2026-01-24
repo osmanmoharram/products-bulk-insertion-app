@@ -75,13 +75,12 @@ class ProductControllerTest extends TestCase
         $this->createAuthenticatedUser();
 
         $product = Product::factory()->create();
-        $product->translations()->create([
-            'locale' => 'en',
+        $product->translations()->updateOrCreate(['locale' => 'en'], [
             'name' => 'Test Product',
         ]);
 
-        Product::factory()->create()->translations()->create([
-            'locale' => 'en',
+        $p2 = Product::factory()->create();
+        $p2->translations()->updateOrCreate(['locale' => 'en'], [
             'name' => 'Another Product',
         ]);
 
@@ -126,10 +125,10 @@ class ProductControllerTest extends TestCase
         $this->createAuthenticatedUser();
 
         $product1 = Product::factory()->create();
-        $product1->price()->create(['price' => 100, 'currency' => Currency::USD]);
+        $product1->price()->update(['price' => 100, 'currency' => Currency::USD]);
 
         $product2 = Product::factory()->create();
-        $product2->price()->create(['price' => 200, 'currency' => Currency::USD]);
+        $product2->price()->update(['price' => 200, 'currency' => Currency::USD]);
 
         $response = $this->getJson('/api/v1/products?filter[min_price]=150');
 
@@ -142,10 +141,10 @@ class ProductControllerTest extends TestCase
         $this->createAuthenticatedUser();
 
         $product1 = Product::factory()->create();
-        $product1->price()->create(['price' => 100, 'currency' => Currency::USD]);
+        $product1->price()->update(['price' => 100, 'currency' => Currency::USD]);
 
         $product2 = Product::factory()->create();
-        $product2->price()->create(['price' => 200, 'currency' => Currency::USD]);
+        $product2->price()->update(['price' => 200, 'currency' => Currency::USD]);
 
         $response = $this->getJson('/api/v1/products?sort=price');
 
@@ -260,20 +259,19 @@ class ProductControllerTest extends TestCase
         $product = Product::factory()->new()->create(['user_id' => $user->id]);
 
         // Create translations with specific locales to avoid conflicts
-        $product->translations()->create([
-            'locale' => 'ar',
+        // Create translations with specific locales to avoid conflicts
+        $product->translations()->updateOrCreate(['locale' => 'ar'], [
             'name' => 'منتج اختبار',
             'description' => 'وصف اختبار',
         ]);
 
-        $product->translations()->create([
-            'locale' => 'en',
+        $product->translations()->updateOrCreate(['locale' => 'en'], [
             'name' => 'Test Product',
             'description' => 'Test Description',
         ]);
 
         // Create price
-        $product->price()->create([
+        $product->price()->update([
             'price' => 99.99,
             'currency' => 'USD',
             'tax_rate' => 15,
@@ -315,8 +313,8 @@ class ProductControllerTest extends TestCase
         $product = Product::factory()->new()->create(['user_id' => $user->id]);
 
         // Create initial translations
-        $product->translations()->create([
-            'locale' => 'ar',
+        // Create initial translations
+        $product->translations()->updateOrCreate(['locale' => 'ar'], [
             'name' => 'منتج قديم',
             'description' => 'وصف قديم',
         ]);
@@ -457,7 +455,8 @@ class ProductControllerTest extends TestCase
         $this->postJson('/api/v1/products', $productData);
 
         $this->assertDatabaseHas('activity_log', [
-            'properties->product_id' => 1,
+            'subject_id' => 1,
+            'subject_type' => Product::class,
         ]);
     }
 
@@ -474,7 +473,7 @@ class ProductControllerTest extends TestCase
         $this->putJson("/api/v1/products/{$product->id}", $updateData);
 
         $this->assertDatabaseHas('activity_log', [
-            'description' => __('messages.product_updated', ['time' => now()->toDateTimeString()]),
+            'description' => __('messages.log.product_updated', ['time' => now()->toDateTimeString()]),
         ]);
     }
 
@@ -487,7 +486,7 @@ class ProductControllerTest extends TestCase
         $this->deleteJson("/api/v1/products/{$product->id}");
 
         $this->assertDatabaseHas('activity_log', [
-            'description' => __('messages.product_deleted', ['time' => now()->toDateTimeString()]),
+            'description' => __('messages.log.product_deleted', ['time' => now()->toDateTimeString()]),
         ]);
     }
 }

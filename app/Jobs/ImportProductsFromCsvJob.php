@@ -214,7 +214,7 @@ class ImportProductsFromCsvJob implements ShouldQueue
             $user->notify(new ImportCsvFileProcessNotification($notificationMessage, true, $data));
 
             activity()
-                ->by($user)
+                ->causedBy($user)
                 ->event(ActivityEvent::PRODUCT_IMPORT_SUCCESS->value)
                 ->createdAt(now())
                 ->log($notificationMessage);
@@ -231,7 +231,7 @@ class ImportProductsFromCsvJob implements ShouldQueue
 
         activity()
             ->tap(function ($activity) use ($user) {
-                $user ? $activity->by($user) : $activity->byAnonymous();
+                $user ? $activity->causedBy($user) : $activity->causedByAnonymous();
             })
             ->event(ActivityEvent::PRODUCT_IMPORT_FAILED->value)
             ->createdAt(now())
