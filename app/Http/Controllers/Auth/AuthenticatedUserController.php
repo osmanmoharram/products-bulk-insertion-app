@@ -2,15 +2,23 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Models\User;
+use App\Enums\ActivityEvent;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\User;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticatedUserController extends Controller
 {
+    /**
+     * @param LoginRequest $request
+     * 
+     * @return JsonResponse
+     * 
+     * @throws ValidationException
+     */
     public function store(LoginRequest $request): JsonResponse
     {
         /** @var User $user */
@@ -24,37 +32,17 @@ class AuthenticatedUserController extends Controller
 
         $request->authenticate($user);
 
-        // Check if user has existing valid token
-        $existingToken = $user->tokens()->where('name', 'auth_token')->first();
-
-        if ($existingToken) {
-            // If token has no expiration or is not expired, use it
-            if (! $existingToken->expires_at || $existingToken->expires_at->isFuture()) {
-                // For existing tokens, we need to reconstruct the plainTextToken
-                $token = $existingToken;
-                $plainTextToken = $existingToken->id.'|'.$existingToken->token;
-            } else {
-                // Delete expired token and create new one
-                $existingToken->delete();
-                $newToken = $user->createToken('auth_token');
-                $token = $newToken;
-                $plainTextToken = $newToken->plainTextToken;
-            }
-        } else {
-            // Create new token if none exists
-            $newToken = $user->createToken('auth_token');
-            $token = $newToken;
-            $plainTextToken = $newToken->plainTextToken;
-        }
+        $token = $user->validToken(); 
 
         activity()
-            ->performedOn($user)
-            ->withProperties(['user_id' => $user->id])
-            ->log(__('messages.user_logged_in', ['time' => now()->toDateTimeString()]));
+            ->on($user)
+            ->event(ActivityEvent::LOGIN->value)
+            ->createdAt(now())
+            ->log(__('messages.log.user_logged_in', ['time' => now()->toDateTimeString()]));
 
         return response()->json([
             'user' => $user,
-            'token' => $plainTextToken,
+            'token' => $token->plainTextToken,
         ]);
     }
 
@@ -63,10 +51,11 @@ class AuthenticatedUserController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         activity()
-            ->performedOn($request->user())
-            ->withProperties(['user_id' => $request->user()->id])
-            ->log(__('messages.user_logged_out', ['time' => now()->toDateTimeString()]));
+            ->on($request->user())
+            ->event(ActivityEvent::LOGOUT->value)
+            ->createdAt(now())
+            ->log(__('messages.log.user_logged_out', ['time' => now()->toDateTimeString()]));
 
-        return response()->json(['message' => 'Logged out']);
+        return response()->json(['message' => __('messages.logout')]);
     }
 }

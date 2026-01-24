@@ -32,7 +32,7 @@ class ProductImportControllerTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => __('messages.file_import_success'),
+                'message' => __('messages.file_import_in_progress'),
                 'job_dispatched' => true,
             ]);
 
@@ -93,7 +93,7 @@ class ProductImportControllerTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $path = storage_path('app/public/products/tempate.csv');
+        $path = storage_path('app/public/products/template.csv');
         if (!is_dir(dirname($path))) {
             mkdir(dirname($path), 0755, true);
         }
@@ -102,7 +102,7 @@ class ProductImportControllerTest extends TestCase
         $response = $this->getJson('/api/v1/products/import/template');
 
         $response->assertStatus(200);
-        $this->assertEquals('attachment; filename=products_template.csv', $response->headers->get('Content-Disposition'));
+        $this->assertEquals('attachment; filename=products-template.csv', $response->headers->get('Content-Disposition'));
         
         // Cleanup
         unlink($path);
@@ -114,7 +114,7 @@ class ProductImportControllerTest extends TestCase
         Sanctum::actingAs($user);
 
         // Ensure file doesn't exist
-        $path = storage_path('app/public/products/tempate.csv');
+        $path = storage_path('app/public/products/template.csv');
         if (file_exists($path)) {
             unlink($path);
         }

@@ -18,7 +18,7 @@ class ExportProductsToCsvJobTest extends TestCase
 
     public function test_job_exports_products_to_csv_successfully()
     {
-        Storage::fake('local');
+        Storage::fake('private');
         Notification::fake();
         
         $user = User::factory()->create();
@@ -48,12 +48,12 @@ class ExportProductsToCsvJobTest extends TestCase
         $job->handle();
 
         // Assert file exists
-        $files = Storage::disk('local')->allFiles("exports/user_{$user->id}");
+        $files = Storage::disk('private')->allFiles("exports/user-{$user->id}");
         $this->assertCount(1, $files);
         $filePath = $files[0];
 
         // Assert file content contains SKUs and translated names
-        $content = Storage::disk('local')->get($filePath);
+        $content = Storage::disk('private')->get($filePath);
         $skus = $products->pluck('sku')->toArray();
         
         foreach ($skus as $sku) {
@@ -77,7 +77,7 @@ class ExportProductsToCsvJobTest extends TestCase
 
     public function test_job_handles_missing_translations_and_prices()
     {
-        Storage::fake('local');
+        Storage::fake('private');
         Notification::fake();
         
         $user = User::factory()->create();
@@ -88,9 +88,9 @@ class ExportProductsToCsvJobTest extends TestCase
         $job = new ExportProductsToCsvJob($user->id, 'en');
         $job->handle();
 
-        $files = Storage::disk('local')->allFiles("exports/user_{$user->id}");
+        $files = Storage::disk('private')->allFiles("exports/user-{$user->id}");
         $this->assertCount(1, $files);
-        $content = Storage::disk('local')->get($files[0]);
+        $content = Storage::disk('private')->get($files[0]);
 
         $this->assertStringContainsString($product->sku, $content);
         // Verify default currency exists in content

@@ -112,7 +112,7 @@ class ImportProductsFromCsvJobTest extends TestCase
         $user = User::factory()->create();
 
         // Use non-existent file path
-        $filePath = storage_path('app/imports/nonexistent.csv');
+        $filePath = 'imports/nonexistent.csv';
 
         // Dispatch the job
         $job = new ImportProductsFromCsvJob($user->id, $filePath);
@@ -321,29 +321,20 @@ class ImportProductsFromCsvJobTest extends TestCase
     private function createTestCsvFile(string $content): string
     {
         $filename = 'test_import_'.uniqid().'.csv';
-        $filePath = storage_path('app/imports/'.$filename);
+        $relativePath = 'imports/'.$filename;
+        
+        Storage::disk('private')->put($relativePath, $content);
 
-        // Ensure directory exists
-        $directory = dirname($filePath);
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
-        file_put_contents($filePath, $content);
-
-        return $filePath;
+        return $relativePath;
     }
 
     protected function tearDown(): void
     {
         // Clean up test files
-        $importsPath = storage_path('app/imports');
-        if (is_dir($importsPath)) {
-            $files = glob($importsPath.'/*.csv');
-            foreach ($files as $file) {
-                if (strpos(basename($file), 'test_import_') === 0) {
-                    unlink($file);
-                }
+        $files = Storage::disk('private')->files('imports');
+        foreach ($files as $file) {
+            if (strpos(basename($file), 'test_import_') === 0) {
+                Storage::disk('private')->delete($file);
             }
         }
 

@@ -86,13 +86,11 @@ class Product extends Model
 
     public function createTranslations($translations): \Illuminate\Database\Eloquent\Collection
     {
-        $createdTranslations = new Collection();
+        $createdTranslations = collect();
 
-        foreach ($translations as $translation) {
-            $createdTranslations->push(
-                ProductTranslation::create(array_merge($translation, ['product_id' => $this->id]))
-            );
-        }
+        collect($translations)->each(function ($translation) use ($createdTranslations) {
+            $createdTranslations->push($this->translations()->create($translation));
+        });
 
         return $createdTranslations;
     }
@@ -108,28 +106,26 @@ class Product extends Model
      */
     public function updateTranslations($translations): Collection
     {
-        $updatedTranslations = new Collection();
+        $updatedTranslations = collect();
 
-        foreach ($translations as $translation) {
-            $updatedTranslation = $this->translations()->withTrashed()->updateOrCreate(
-                ['locale' => $translation['locale']], // Match on locale
+        collect($translations)->each(function ($translation) use ($updatedTranslations) {
+            $updatedTranslation = $this->translations()->updateOrCreate(
+                ['locale' => $translation['locale']],
                 [
                     'name' => $translation['name'],
                     'description' => $translation['description'] ?? null,
-                    'deleted_at' => null, // Restore if soft-deleted
                 ]
             );
+
             $updatedTranslations->push($updatedTranslation);
-        }
+        });
 
         return $updatedTranslations;
     }
 
     public function updatePrice($priceAttributes): ProductPrice
     {
-        $this->price()->delete();
-
-        return $this->price()->create($priceAttributes);
+        return $this->price()->update($priceAttributes);
     }
 
     // Query Builder Scopes for range filters

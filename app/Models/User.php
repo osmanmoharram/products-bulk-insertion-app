@@ -8,6 +8,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Product> $products
@@ -56,5 +57,20 @@ class User extends Authenticatable
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    public function validToken(): ?PersonalAccessToken
+    {
+        $token = $this->currentAccessToken();
+
+        if (is_null($token) || $token?->expires_at?->isPast()) {
+            if (! is_null($token)) {
+                $token->delete();
+            }
+
+            $token = $this->createToken('auth_token');
+        }
+
+        return $token;
     }
 }

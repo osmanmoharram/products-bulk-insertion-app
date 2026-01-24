@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Enums\ActivityEvent;
 use Illuminate\Routing\Controller;
+use Illuminate\Auth\Events\Registered;
+use App\Http\Requests\Auth\RegisterRequest;
 
 class RegisteredUserController extends Controller
 {
@@ -19,12 +20,11 @@ class RegisteredUserController extends Controller
         /** @var User */
         $user = User::create($request->validated());
 
-        event(new Registered($user));
-
         activity()
-            ->performedOn($user)
-            ->withProperties(['user_id' => $user->id])
-            ->log(__('messages.user_registered', ['time' => now()->toDateTimeString()]));
+            ->on($user)
+            ->event(ActivityEvent::REGISTER->value)
+            ->createdAt(now())
+            ->log(__('messages.log.user_registered', ['time' => now()->toDateTimeString()]));
 
         return response()->json([
             'user' => $user,

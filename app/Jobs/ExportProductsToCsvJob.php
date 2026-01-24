@@ -3,12 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\Product;
-use App\Notifications\ExportToCsvFileProcessNotification;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Queue\Queueable;
+use App\Enums\ActivityEvent;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Spatie\SimpleExcel\SimpleExcelWriter;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Notifications\ExportToCsvFileProcessNotification;
 
 class ExportProductsToCsvJob implements ShouldQueue
 {
@@ -25,14 +26,17 @@ class ExportProductsToCsvJob implements ShouldQueue
             $user = \App\Models\User::findOrFail($this->userId);
 
             // Create export directory if it doesn't exist
-            $exportPath = "exports/user_{$this->userId}";
-            Storage::makeDirectory($exportPath);
+            $exportPath = "exports/user-{$this->userId}";
 
-            $filename = 'products_export_'.now()->format('Y_m_d_H_i_s').'.csv';
+            if (! Storage::disk('private')->exists($exportPath)) {
+                Storage::disk('private')->makeDirectory($exportPath);
+            }
+
+            $filename = 'products-export-'.now()->format('Y_m_d_H_i_s').'.csv';
             $filePath = "{$exportPath}/{$filename}";
 
             // Initialize writer with headers
-            $writer = SimpleExcelWriter::create(Storage::path($filePath));
+            $writer = SimpleExcelWriter::create(Storage::disk('private')->path($filePath));
 
             // Add header row
             $writer->addRow([
@@ -53,7 +57,6 @@ class ExportProductsToCsvJob implements ShouldQueue
 
             $totalExported = 0;
 
-            // Process products in chunks to avoid memory overload
             Product::where('user_id', $this->userId)
                 ->with(['translations', 'price'])
                 ->chunk(1000, function ($products) use ($writer, &$totalExported) {
@@ -87,8 +90,6 @@ class ExportProductsToCsvJob implements ShouldQueue
             $activityMessage = $this->locale === 'ar'
                 ? "تم تصدير {$totalExported} منتج إلى CSV"
                 : "Exported {$totalExported} products to CSV";
-            
-            activity()->log($activityMessage);
 
             // Notify user of successful export
             $user->notify(new ExportToCsvFileProcessNotification(
@@ -101,10 +102,15 @@ class ExportProductsToCsvJob implements ShouldQueue
                 locale: $this->locale
             ));
 
+            activity()
+                ->by($user)
+                ->event(ActivityEvent::PRODUCT_EXPORT_SUCCESS->value)
+                ->log($activityMessage);
+
         } catch (\Exception $e) {
             $message = $this->locale === 'ar'
-                ? "فشل العملية التصديرية: " . $e->getMessage()
-                : "Export job failed: " . $e->getMessage();
+                ? 'فشل العملية التصديرية: '.$e->getMessage()
+                : 'Export job failed: '.$e->getMessage();
             activity()->log($message);
 
             // Notify user of failure

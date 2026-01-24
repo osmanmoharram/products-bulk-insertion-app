@@ -26,25 +26,25 @@ class ImportCsvFileProcessNotification extends Notification implements ShouldQue
     {
         // Create Arabic / English mail message
         $mailMessage = (new MailMessage)
-            ->subject($this->success ? 'نجاح استيراد المنتجات' : 'فشل استيراد المنتجات')
-            ->greeting('مرحباً '.$notifiable->name)
+            ->subject($this->success ? __('messages.product_import.notification.subject.success') : __('messages.product_import.notification.subject.failed'))
+            ->greeting(__('messages.product_import.notification.greeting').$notifiable->name)
             ->line($this->message);
 
         if ($this->success && isset($this->data['data'])) {
             $data = $this->data['data'];
+            
             $mailMessage
-                ->line('تفاصيل العملية:')
-                ->line("- الإجمالي: {$data['total_rows']} صف")
-                ->line("- تم إنشاؤه: {$data['created']} منتج")
-                ->line("- تم تحديثه: {$data['updated']} منتج")
-                ->line("- فشل: {$data['failed']} صف");
+                ->line(__('messages.product_import_notification.details.total', ['total' => $data['total_rows']]))
+                ->line(__('messages.product_import_notification.details.created', ['created' => $data['created']]))
+                ->line(__('messages.product_import_notification.details.updated', ['updated' => $data['updated']]))
+                ->line(__('messages.product_import_notification.details.failed', ['failed' => $data['failed']]));
 
             if (! empty($data['errors'])) {
-                $mailMessage->line('- عدد الأخطاء: '.count($data['errors']));
+                $mailMessage->line(__('messages.product_import_notification.details.errors', ['errors' => count($data['errors'])]));
             }
         }
 
-        return $mailMessage->line('شكراً لاستخدامك تطبيقنا!');
+        return $mailMessage->line(__('messages.product_import.notification.thanks'));
     }
 
     public function toArray(object $notifiable): array

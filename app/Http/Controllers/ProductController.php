@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreProductRequest;
-use App\Http\Requests\UpdateProductRequest;
-use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Enums\ActivityEvent;
 use App\Models\ProductPrice;
-use App\Models\ProductTranslation;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use App\Models\ProductTranslation;
 use Illuminate\Support\Facades\DB;
-use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
+use Spatie\QueryBuilder\AllowedFilter;
+use App\Http\Resources\ProductResource;
+use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class ProductController extends Controller
 {
@@ -27,7 +28,7 @@ class ProductController extends Controller
     public function index(Request $request): JsonResponse
     {
         $products = QueryBuilder::for(Product::class)
-            ->with(['user:id,name,slug,products_count', 'translations', 'price'])
+            ->with(['user:id,name,slug,products_count', 'translations:locale,name,description', 'price:currency,price'])
             ->allowedFilters([
                 AllowedFilter::partial('sku'),
                 AllowedFilter::exact('user_id'),
@@ -58,8 +59,7 @@ class ProductController extends Controller
                 AllowedSort::field('price', 'product_prices.price'),
             ])
             ->defaultSort('-created_at')
-            ->leftJoin('product_prices', 'products.id', '=', 'product_prices.product_id')
-            ->select('products.*')
+            ->select(['id', 'sku', 'length', 'height', 'weight'])
             ->simplePaginate(min($request->get('per_page', 50), 100));
 
         return ProductResource::collection($products)->response();
@@ -88,15 +88,14 @@ class ProductController extends Controller
                 'translations' => $translations,
                 'price' => $price,
             ]);
-        });
 
-        activity()
-            ->withProperties([
-                'product_id' => $product->id,
-                'product_sku' => $product->sku,
-                'user_id' => $product->user_id,
-            ])
-            ->log(__('messages.product_created', ['time' => now()->toDateTimeString()]));
+            activity()
+                ->by($request->user())
+                ->on($product)
+                ->event(ActivityEvent::PRODUCT_STORED->value)
+                ->createdAt(now())
+                ->log(__('messages.log.product_stored', ['time' => now()->toDateTimeString()]));
+        });
 
         return (new ProductResource($product))->response()->setStatusCode(201);
     }
@@ -118,6 +117,7 @@ class ProductController extends Controller
     {
         $this->authorize('update', $product);
 
+        /** @var Product */
         $product = DB::transaction(function () use ($request, $product) {
             $product->update($request->productAttributes());
 
@@ -128,18 +128,18 @@ class ProductController extends Controller
             }
 
             if ($request->hasAny(['price', 'currency', 'tax_rate'])) {
-                $product->price()->update($request->priceAttributes());
+                $product->updatePrice($request->priceAttributes());
             }
+
+            activity()
+                ->by($request->user())
+                ->on($product)
+                ->event(ActivityEvent::PRODUCT_UPDATED->value)
+                ->createdAt(now())
+                ->log(__('messages.log.product_updated', ['time' => now()->toDateTimeString()]));
 
             return $product->load('price');
         });
-
-        activity()
-            ->withProperties([
-                'product_id' => $product->id,
-                'product_sku' => $product->sku,
-            ])
-            ->log(__('messages.product_updated', ['time' => now()->toDateTimeString()]));
 
         return (new ProductResource($product))->response();
     }
@@ -147,23 +147,25 @@ class ProductController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Product $product): JsonResponse
+    public function destroy(Request $request, Product $product): JsonResponse
     {
         $this->authorize('delete', $product);
 
-        DB::transaction(function () use ($product) {
+        DB::transaction(function () use ($request, $product) {
             $product->user()->decrement('products_count');
 
+            $logged = $product;
+
             $product->delete();
+
+            activity()
+                ->by($request->user())
+                ->on($logged)
+                ->event(ActivityEvent::PRODUCT_DELETED->value)
+                ->createdAt(now())
+                ->log(__('messages.log.product_deleted', ['time' => now()->toDateTimeString()]));
         });
 
-        activity()
-            ->withProperties([
-                'product_id' => $product->id,
-                'product_sku' => $product->sku,
-            ])
-            ->log(__('messages.product_deleted', ['time' => now()->toDateTimeString()]));
-
-        return response()->json(['message' => 'Product deleted successfully']);
+        return response()->json(['message' => __('messages.product_deleted')]);
     }
 }

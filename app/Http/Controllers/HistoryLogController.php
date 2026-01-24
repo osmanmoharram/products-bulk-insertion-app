@@ -14,6 +14,8 @@ class HistoryLogController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $activities = Activity::query()
+            ->where('causer_id', $request->user()->id)
+            ->orWhere('subject_id', $request->user()->id)
             ->orderBy('created_at', 'desc')
             ->simplePaginate(50);
 

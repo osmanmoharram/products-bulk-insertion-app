@@ -2,21 +2,24 @@
 
 namespace App\Jobs;
 
-use App\Enums\Currency;
-use App\Enums\Locale;
 use App\Enums\Unit;
+use App\Models\User;
+use App\Enums\Locale;
+use App\Enums\Currency;
 use App\Models\Product;
-use App\Notifications\ImportCsvFileProcessNotification;
+use App\Enums\ActivityEvent;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Spatie\SimpleExcel\SimpleExcelReader;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use App\Notifications\ImportCsvFileProcessNotification;
 
 class ImportProductsFromCsvJob implements ShouldQueue
 {
@@ -31,26 +34,37 @@ class ImportProductsFromCsvJob implements ShouldQueue
 
     public function handle(): void
     {
-        // Check if file exists
-        if (! file_exists($this->filePath)) {
+        if (User::where('id', $this->userId)->doesntExist()) {
             $this->logFailure([
                 'success' => false,
-                'message' => 'فشل في معالجة الملف',
+                'message' => __('messages.log.product_import_failed.user_not_found.label'),
                 'errors' => [
-                    'file' => 'الملف غير موجود أو ليس في صيغة csv',
+                    'user' => __('messages.log.product_import_failed.user_not_found.error'),
                 ],
-            ], 'فشل في معالجة الملف: الملف غير موجود أو صيغة الملف غير صحيحة');
+            ], __('messages.product_import_failed.user_not_found'));
+
+            return;
+        }
+
+        $fullPath = Storage::disk('private')->path($this->filePath);
+
+        if (! file_exists($fullPath)) {
+            $this->logFailure([
+                'success' => false,
+                'message' => __('messages.log.product_import_failed.file_not_found.label'),
+                'errors' => [
+                    'file' => __('messages.log.product_import_failed.file_not_found.error'),
+                ],
+            ], __('messages.product_import_failed.file_not_found'));
 
             return;
         }
 
         try {
-
-            $reader = SimpleExcelReader::create($this->filePath);
+            $reader = SimpleExcelReader::create($fullPath);
             $rows = $reader->getRows();
 
             $totalRowsCount = $rows->count();
-
             $createdProductsCount = 0;
             $updatedProductsCount = 0;
             $failedProductsCount = 0;
@@ -62,7 +76,6 @@ class ImportProductsFromCsvJob implements ShouldQueue
                 &$failedProductsCount,
                 &$errors
             ) {
-
                 $rowNumber = $index + 2; // +2 because index starts at 0 and we have headers
 
                 $existingProduct = Product::where('sku', $row['sku'])->where('user_id', $this->userId)->first();
@@ -144,7 +157,7 @@ class ImportProductsFromCsvJob implements ShouldQueue
             // Log success
             $this->logSuccess([
                 'success' => true,
-                'message' => 'تم معالجة الملف بنجاح',
+                'message' => __('messages.log.product_import_success.label'),
                 'data' => [
                     'total_rows' => $totalRowsCount,
                     'created' => $createdProductsCount,
@@ -152,20 +165,20 @@ class ImportProductsFromCsvJob implements ShouldQueue
                     'failed' => $failedProductsCount,
                     'errors' => $errors,
                 ],
-            ], 'تم معالجة الملف بنجاح');
+            ], __('messages.product_import_success.lebel'));
 
         } catch (\Exception $e) {
             $this->logFailure([
                 'success' => false,
-                'message' => 'فشل في معالجة الملف',
+                'message' => __('messages.log.product_import_failed.label'),
                 'errors' => [
                     'exception' => $e->getMessage(),
                 ],
-            ], 'فشل في معالجة الملف: '.$e->getMessage());
+            ], __('messages.log.product_import_failed.label') . ': ' . $e->getMessage());
         } finally {
             // Clean up the uploaded file
-            if (file_exists($this->filePath)) {
-                unlink($this->filePath);
+            if (file_exists($fullPath)) {
+                unlink($fullPath);
             }
         }
     }
@@ -195,31 +208,33 @@ class ImportProductsFromCsvJob implements ShouldQueue
 
     private function logSuccess(array $data, string $notificationMessage): void
     {
-        // Get the first created product to use as subject
-        $firstProduct = Product::where('user_id', $this->userId)->latest()->first();
-
-        $activity = activity();
-        if ($firstProduct) {
-            $activity->performedOn($firstProduct);
-        }
-
-        $activity->withProperties($data)->log($notificationMessage);
-
         $user = \App\Models\User::find($this->userId);
-        if ($user) {
+
+        if ($user && $user->products()->exists()) {
             $user->notify(new ImportCsvFileProcessNotification($notificationMessage, true, $data));
+
+            activity()
+                ->by($user)
+                ->event(ActivityEvent::PRODUCT_IMPORT_SUCCESS->value)
+                ->createdAt(now())
+                ->log($notificationMessage);
         }
     }
 
     private function logFailure(array $data, string $notificationMessage): void
     {
-        activity()
-            ->withProperties($data)
-            ->log($notificationMessage);
-
         $user = \App\Models\User::find($this->userId);
+
         if ($user) {
             $user->notify(new ImportCsvFileProcessNotification($notificationMessage, false, $data));
         }
+
+        activity()
+            ->tap(function ($activity) use ($user) {
+                $user ? $activity->by($user) : $activity->byAnonymous();
+            })
+            ->event(ActivityEvent::PRODUCT_IMPORT_FAILED->value)
+            ->createdAt(now())
+            ->log($notificationMessage);
     }
 }
