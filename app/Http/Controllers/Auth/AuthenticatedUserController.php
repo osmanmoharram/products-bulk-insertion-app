@@ -24,18 +24,37 @@ class AuthenticatedUserController extends Controller
 
         $request->authenticate($user);
 
-        $token = $user->currentAccessToken();
-        if (! $token || $token->expires_at->isPast()) {
-            $token = $user->createToken('auth_token');
+        // Check if user has existing valid token
+        $existingToken = $user->tokens()->where('name', 'auth_token')->first();
+
+        if ($existingToken) {
+            // If token has no expiration or is not expired, use it
+            if (! $existingToken->expires_at || $existingToken->expires_at->isFuture()) {
+                // For existing tokens, we need to reconstruct the plainTextToken
+                $token = $existingToken;
+                $plainTextToken = $existingToken->id.'|'.$existingToken->token;
+            } else {
+                // Delete expired token and create new one
+                $existingToken->delete();
+                $newToken = $user->createToken('auth_token');
+                $token = $newToken;
+                $plainTextToken = $newToken->plainTextToken;
+            }
+        } else {
+            // Create new token if none exists
+            $newToken = $user->createToken('auth_token');
+            $token = $newToken;
+            $plainTextToken = $newToken->plainTextToken;
         }
 
         activity()
+            ->performedOn($user)
             ->withProperties(['user_id' => $user->id])
             ->log(__('messages.user_logged_in', ['time' => now()->toDateTimeString()]));
 
         return response()->json([
             'user' => $user,
-            'token' => $token->plainTextToken,
+            'token' => $plainTextToken,
         ]);
     }
 
@@ -44,6 +63,7 @@ class AuthenticatedUserController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         activity()
+            ->performedOn($request->user())
             ->withProperties(['user_id' => $request->user()->id])
             ->log(__('messages.user_logged_out', ['time' => now()->toDateTimeString()]));
 

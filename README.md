@@ -1,59 +1,361 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Products Bulk Insertion App
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel-based web application for bulk product management with CSV import/export functionality, advanced search capabilities, and multilingual support.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Product Management**: Create, read, update, and delete products with translations
+- **Bulk Operations**: Import and export products via CSV files
+- **Advanced Search**: Filter and sort products using Spatie Laravel Query Builder
+- **Multilingual**: Support for Arabic and English languages
+- **Authentication**: User registration and login with Laravel Sanctum
+- **Activity Logging**: Track all product and user activities
+- **API-First**: RESTful API with JSON responses
+- **Background Processing**: Queue-based CSV import/export operations
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3 or higher
+- Composer
+- MySQL or PostgreSQL database
+- Redis (for queue processing)
 
-## Learning Laravel
+## Installation
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 1. Clone the Repository
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+git clone https://github.com/osmanmoharram/products-bulk-insertion-app.git
+cd products-bulk-insertion-app
+```
 
-## Laravel Sponsors
+### 2. Install Dependencies
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+composer install
+```
 
-### Premium Partners
+### 3. Environment Configuration
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Copy the environment file and configure your database:
+
+```bash
+cp .env.example .env
+```
+
+Update the following variables in your `.env` file:
+
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=products_bulk_insertion
+DB_USERNAME=your_username
+DB_PASSWORD=your_password
+
+# Queue configuration
+QUEUE_CONNECTION=redis
+
+# Application URL
+APP_URL=http://localhost:8000
+```
+
+### 4. Generate Application Key
+
+```bash
+php artisan key:generate
+```
+
+### 5. Run Database Migrations
+
+```bash
+php artisan migrate
+```
+
+### 6. Seed the Database (Optional)
+
+```bash
+php artisan db:seed
+```
+
+## Running the Application
+
+### Development Server
+
+Start the Laravel development server:
+
+```bash
+php artisan serve
+```
+
+The application will be available at `http://localhost:8000`.
+
+### Queue Worker
+
+Start the queue worker to process background jobs:
+
+```bash
+php artisan queue:work
+```
+
+For production, use:
+
+```bash
+php artisan queue:work --daemon
+```
+
+## API Endpoints
+
+### Authentication
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/auth/register` | User registration |
+| POST | `/api/v1/auth/login` | User login |
+| POST | `/api/v1/auth/logout` | User logout |
+| GET | `/api/v1/auth/profile` | Get user profile |
+
+### Products
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/products` | List products with filtering and sorting |
+| POST | `/api/v1/products` | Create new product |
+| GET | `/api/v1/products/{id}` | Get product details |
+| PUT | `/api/v1/products/{id}` | Update product |
+| DELETE | `/api/v1/products/{id}` | Delete product |
+
+### Product Import/Export
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/products/import` | Import products from CSV |
+| GET | `/api/v1/products/export` | Export products to CSV |
+| GET | `/api/v1/products/import/template` | Download CSV template |
+| GET | `/api/v1/products/import/history` | Get import history |
+
+### Activity Logs
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/activity-logs` | Get activity logs |
+
+## API Usage Examples
+
+### Register a User
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "password123",
+    "password_confirmation": "password123"
+  }'
+```
+
+### Login
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "john@example.com",
+    "password": "password123"
+  }'
+```
+
+### Create a Product
+
+```bash
+curl -X POST http://localhost:8000/api/v1/products \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "weight": 100,
+    "weight_unit": "g",
+    "translations": [
+      {
+        "locale": "en",
+        "name": "Test Product",
+        "description": "Test Description"
+      },
+      {
+        "locale": "ar",
+        "name": "منتج اختبار",
+        "description": "وصف اختبار"
+      }
+    ],
+    "price": 99.99,
+    "tax_rate": 15,
+    "currency": "USD"
+  }'
+```
+
+### Filter Products
+
+```bash
+curl -X GET "http://localhost:8000/api/v1/products?filter[sku]=PROD-001&filter[min_price]=50&sort=-price" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+### Export Products
+
+```bash
+curl -X GET http://localhost:8000/api/v1/products/export \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Accept-Language: en"
+```
+
+## CSV Import Format
+
+The CSV file should include the following columns:
+
+| Column | Required | Description |
+|--------|----------|-------------|
+| sku | Yes | Product SKU (unique per user) |
+| name_en | Yes | Product name in English |
+| name_ar | Yes | Product name in Arabic |
+| description_en | No | Product description in English |
+| description_ar | No | Product description in Arabic |
+| price | Yes | Product price |
+| tax_rate | No | Tax rate percentage |
+| currency | Yes | Currency code (USD, EUR, etc.) |
+| weight | No | Product weight |
+| weight_unit | No | Weight unit (g, kg, lb, oz) |
+| length | No | Product length |
+| width | No | Product width |
+| height | No | Product height |
+| dimensions_unit | No | Dimensions unit (cm, m, in, ft) |
+| status | No | Product status (pending, approved, rejected) |
+
+## Testing
+
+Run the test suite:
+
+```bash
+# Run all tests
+php artisan test
+
+# Run specific test file
+php artisan test tests/Feature/ProductControllerTest.php
+
+# Run tests with coverage
+php artisan test --coverage
+```
+
+## Queue Configuration
+
+For production environments, configure your queue driver in `.env`:
+
+```env
+# For Redis
+QUEUE_CONNECTION=redis
+REDIS_HOST=127.0.0.1
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+
+# For Database
+QUEUE_CONNECTION=database
+
+# For Supervisor (recommended for production)
+# Install supervisor and configure it to run queue workers
+```
+
+## File Storage
+
+The application uses Laravel's file system for storing:
+
+- **CSV Imports**: `storage/app/private/products/data.csv`
+- **CSV Exports**: `storage/app/public/products/exports/{user_id}/`
+- **Templates**: `storage/app/public/products/template.csv`
+
+Ensure the storage directory is writable:
+
+```bash
+php artisan storage:link
+chmod -R 775 storage
+```
+
+## Localization
+
+The application supports:
+
+- **Arabic (ar)**: Default language
+- **English (en)**: Secondary language
+
+Language files are located in:
+- `resources/lang/ar/`
+- `resources/lang/en/`
+
+## Security Features
+
+- **API Authentication**: Laravel Sanctum for token-based authentication
+- **Input Validation**: Comprehensive validation rules for all endpoints
+- **Rate Limiting**: Configurable rate limits for API endpoints
+- **CSRF Protection**: Enabled for web routes
+- **SQL Injection Prevention**: Using Laravel's query builder and Eloquent
+
+## Monitoring and Logging
+
+- **Activity Logging**: All user and product actions are logged
+- **Error Logging**: Laravel's built-in error handling
+- **Queue Monitoring**: Track failed jobs and queue performance
+
+## Performance Optimization
+
+- **Database Indexing**: Proper indexes on frequently queried columns
+- **Query Optimization**: Efficient queries with proper relationships
+- **Caching**: Redis-based caching for frequently accessed data
+- **Chunked Processing**: Large datasets processed in chunks to prevent memory issues
 
 ## Contributing
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Run the tests
+5. Submit a pull request
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced software licensed under the MIT license.
+
+## Support
+
+For issues and questions:
+
+1. Check the existing issues on GitHub
+2. Create a new issue with detailed information
+3. Include error logs and steps to reproduce
+
+## Deployment
+
+### Production Deployment Checklist
+
+1. Set `APP_ENV=production` in `.env`
+2. Set `APP_DEBUG=false`
+3. Configure production database
+4. Set up Redis for queues and caching
+5. Configure SSL certificates
+6. Set up proper file permissions
+7. Configure backup strategy
+8. Set up monitoring and alerting
+9. Optimize for production:
+   ```bash
+   php artisan config:cache
+   php artisan route:cache
+   php artisan view:cache
+   php artisan optimize
+   ```
+
+### Docker Deployment
+
+A `Dockerfile` and `docker-compose.yml` are included for containerized deployment:
+
+```bash
+docker-compose up -d
+```
+
+This will start the application, database, and Redis services.

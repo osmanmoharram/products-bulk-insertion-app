@@ -20,7 +20,7 @@ return new class extends Migration
             $table->decimal('length', 10, 2)->nullable();
             $table->decimal('height', 10, 2)->nullable();
             $table->decimal('weight', 10, 2);
-            $table->enum('dimensions_unit', Unit::forDimensions());
+            $table->enum('dimensions_unit', Unit::forDimensions())->nullable();
             $table->enum('weight_unit', Unit::forWeight());
             $table->enum('status', ProductStatus::cases())->default(ProductStatus::PENDING);
             $table->timestamps();

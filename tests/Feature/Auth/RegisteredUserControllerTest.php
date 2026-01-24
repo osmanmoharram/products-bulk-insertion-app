@@ -5,13 +5,15 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegisteredUserControllerTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, WithFaker;
 
     public function test_user_can_register_with_valid_data()
     {
@@ -33,7 +35,6 @@ class RegisteredUserControllerTest extends TestCase
                     'name',
                     'email',
                     'slug',
-                    'products_count',
                     'created_at',
                     'updated_at',
                 ],
@@ -189,7 +190,7 @@ class RegisteredUserControllerTest extends TestCase
 
     public function test_registration_fires_registered_event()
     {
-        $this->expectsEvents(Registered::class);
+        Event::fake();
 
         $userData = [
             'name' => 'Test User',
@@ -199,5 +200,7 @@ class RegisteredUserControllerTest extends TestCase
         ];
 
         $this->postJson('/api/v1/auth/register', $userData);
+
+        Event::assertDispatched(Registered::class);
     }
 }

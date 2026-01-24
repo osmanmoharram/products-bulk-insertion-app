@@ -15,8 +15,8 @@ class ExportProductsToCsvJob implements ShouldQueue
     use Queueable;
 
     public function __construct(
-        private int $userId,
-        private string $locale = 'ar'
+        public int $userId,
+        public string $locale = 'ar'
     ) {}
 
     public function handle(): void
@@ -69,12 +69,12 @@ class ExportProductsToCsvJob implements ShouldQueue
                             'description_en' => $enTranslation?->description ?? '',
                             'price' => $product->price?->price ?? 0,
                             'tax_rate' => $product->price?->tax_rate ?? 0,
-                            'currency' => $product->price?->currency ?? 'USD',
+                            'currency' => ($product->price && $product->price->currency instanceof \BackedEnum) ? $product->price->currency->value : ($product->price->currency ?? 'USD'),
                             'length' => $product->length ?? '',
                             'height' => $product->height ?? '',
                             'weight' => $product->weight ?? 0,
-                            'dimensions_unit' => $product->dimensions_unit ?? '',
-                            'weight_unit' => $product->weight_unit ?? '',
+                            'dimensions_unit' => ($product->dimensions_unit instanceof \BackedEnum) ? $product->dimensions_unit->value : ($product->dimensions_unit ?? ''),
+                            'weight_unit' => ($product->weight_unit instanceof \BackedEnum) ? $product->weight_unit->value : ($product->weight_unit ?? ''),
                         ]);
 
                         $totalExported++;

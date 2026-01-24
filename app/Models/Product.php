@@ -47,6 +47,9 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'length' => 'float',
+            'height' => 'float',
+            'weight' => 'float',
             'status' => ProductStatus::class,
             'dimensions_unit' => Unit::class,
             'weight_unit' => Unit::class,
@@ -56,10 +59,13 @@ class Product extends Model
     public static function booted()
     {
         static::creating(function ($product) {
-            $prefix = 'PROD';
-            $skuNumber = str_pad((User::findOrFail($product->user_id)->products_count + 1), 3, '0', STR_PAD_LEFT);
+            // Only generate SKU if none is provided
+            if (empty($product->sku)) {
+                $prefix = 'PROD';
+                $skuNumber = str_pad((User::findOrFail($product->user_id)->products_count + 1), 3, '0', STR_PAD_LEFT);
 
-            $product->sku = sprintf('%s-%s', $prefix, $skuNumber);
+                $product->sku = sprintf('%s-%s', $prefix, $skuNumber);
+            }
         });
     }
 
@@ -78,13 +84,17 @@ class Product extends Model
         return $this->hasOne(ProductPrice::class);
     }
 
-    /**
-     * @param  array<int, array<string, string>>  $translations
-     * @return Collection<int, ProductTranslation>
-     */
-    public function createTranslations($translations): Collection
+    public function createTranslations($translations): \Illuminate\Database\Eloquent\Collection
     {
-        return $this->translations()->createMany($translations);
+        $createdTranslations = new Collection();
+
+        foreach ($translations as $translation) {
+            $createdTranslations->push(
+                ProductTranslation::create(array_merge($translation, ['product_id' => $this->id]))
+            );
+        }
+
+        return $createdTranslations;
     }
 
     public function createPrice($priceAttributes): ProductPrice
@@ -98,9 +108,21 @@ class Product extends Model
      */
     public function updateTranslations($translations): Collection
     {
-        $this->translations()->delete();
+        $updatedTranslations = new Collection();
 
-        return $this->translations()->createMany($translations);
+        foreach ($translations as $translation) {
+            $updatedTranslation = $this->translations()->withTrashed()->updateOrCreate(
+                ['locale' => $translation['locale']], // Match on locale
+                [
+                    'name' => $translation['name'],
+                    'description' => $translation['description'] ?? null,
+                    'deleted_at' => null, // Restore if soft-deleted
+                ]
+            );
+            $updatedTranslations->push($updatedTranslation);
+        }
+
+        return $updatedTranslations;
     }
 
     public function updatePrice($priceAttributes): ProductPrice

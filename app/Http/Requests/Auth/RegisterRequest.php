@@ -26,6 +26,7 @@ class RegisterRequest extends FormRequest
     {
         $validated = parent::validated();
         
+        $validated['name'] = \App\Actions\SanitizeInput::execute($validated['name']);
         $validated['slug'] = Str::slug($validated['name']);
         
         return $validated;

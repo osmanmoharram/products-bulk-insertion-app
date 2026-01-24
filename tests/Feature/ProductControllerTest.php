@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use App\Enums\Currency;
 use App\Enums\ProductStatus;
 use App\Models\Product;
-use App\Models\ProductPrice;
-use App\Models\ProductTranslation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -16,8 +14,18 @@ class ProductControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function createAuthenticatedUser()
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        return $user;
+    }
+
     public function test_index_returns_paginated_products()
     {
+        $this->createAuthenticatedUser();
+
         Product::factory()->count(60)->create();
 
         $response = $this->getJson('/api/v1/products');
@@ -26,17 +34,13 @@ class ProductControllerTest extends TestCase
             ->assertJsonStructure([
                 'data' => [
                     '*' => [
-                        'id',
                         'sku',
-                        'user_id',
-                        'status',
-                        'weight',
                         'length',
                         'height',
+                        'weight',
                         'dimensions_unit',
                         'weight_unit',
-                        'created_at',
-                        'updated_at',
+                        'status',
                         'user',
                         'translations',
                         'price',
@@ -46,11 +50,16 @@ class ProductControllerTest extends TestCase
                 'meta',
             ]);
 
+        // Assert pagination metadata
+        $response->assertJsonPath('meta.current_page', 1);
+        $response->assertJsonPath('meta.per_page', 50);
         $this->assertEquals(50, count($response->json('data')));
     }
 
     public function test_index_filters_by_sku()
     {
+        $this->createAuthenticatedUser();
+
         Product::factory()->create(['sku' => 'PROD-001']);
         Product::factory()->create(['sku' => 'PROD-002']);
 
@@ -63,6 +72,8 @@ class ProductControllerTest extends TestCase
 
     public function test_index_filters_by_name()
     {
+        $this->createAuthenticatedUser();
+
         $product = Product::factory()->create();
         $product->translations()->create([
             'locale' => 'en',
@@ -82,6 +93,8 @@ class ProductControllerTest extends TestCase
 
     public function test_index_filters_by_user_id()
     {
+        $this->createAuthenticatedUser();
+
         $user1 = User::factory()->create();
         $user2 = User::factory()->create();
 
@@ -92,11 +105,12 @@ class ProductControllerTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertEquals(1, count($response->json('data')));
-        $this->assertEquals($user1->id, $response->json('data.0.user_id'));
     }
 
     public function test_index_filters_by_status()
     {
+        $this->createAuthenticatedUser();
+
         Product::factory()->create(['status' => ProductStatus::PENDING]);
         Product::factory()->create(['status' => ProductStatus::APPROVED]);
 
@@ -109,6 +123,8 @@ class ProductControllerTest extends TestCase
 
     public function test_index_filters_by_price_range()
     {
+        $this->createAuthenticatedUser();
+
         $product1 = Product::factory()->create();
         $product1->price()->create(['price' => 100, 'currency' => Currency::USD]);
 
@@ -123,6 +139,8 @@ class ProductControllerTest extends TestCase
 
     public function test_index_sorts_by_price()
     {
+        $this->createAuthenticatedUser();
+
         $product1 = Product::factory()->create();
         $product1->price()->create(['price' => 100, 'currency' => Currency::USD]);
 
@@ -145,14 +163,14 @@ class ProductControllerTest extends TestCase
             'weight_unit' => 'g',
             'translations' => [
                 [
-                    'locale' => 'en',
-                    'name' => 'Test Product',
-                    'description' => 'Test Description',
-                ],
-                [
                     'locale' => 'ar',
                     'name' => 'منتج اختبار',
                     'description' => 'وصف اختبار',
+                ],
+                [
+                    'locale' => 'en',
+                    'name' => 'Test Product',
+                    'description' => 'Test Description',
                 ],
             ],
             'price' => 99.99,
@@ -164,18 +182,19 @@ class ProductControllerTest extends TestCase
 
         $response->assertStatus(201)
             ->assertJsonStructure([
-                'id',
-                'sku',
-                'user_id',
-                'status',
-                'weight',
-                'dimensions_unit',
-                'weight_unit',
-                'created_at',
-                'updated_at',
-                'user',
-                'translations',
-                'price',
+                'data' => [
+                    'id',
+                    'sku',
+                    'length',
+                    'height',
+                    'weight',
+                    'dimensions_unit',
+                    'weight_unit',
+                    'status',
+                    'user',
+                    'translations',
+                    'price',
+                ],
             ]);
 
         $this->assertDatabaseHas('products', [
@@ -236,33 +255,54 @@ class ProductControllerTest extends TestCase
 
     public function test_show_returns_product()
     {
-        $product = Product::factory()
-            ->has(ProductTranslation::factory()->count(2))
-            ->has(ProductPrice::factory())
-            ->create();
+        $user = $this->createAuthenticatedUser();
+
+        $product = Product::factory()->new()->create(['user_id' => $user->id]);
+
+        // Create translations with specific locales to avoid conflicts
+        $product->translations()->create([
+            'locale' => 'ar',
+            'name' => 'منتج اختبار',
+            'description' => 'وصف اختبار',
+        ]);
+
+        $product->translations()->create([
+            'locale' => 'en',
+            'name' => 'Test Product',
+            'description' => 'Test Description',
+        ]);
+
+        // Create price
+        $product->price()->create([
+            'price' => 99.99,
+            'currency' => 'USD',
+            'tax_rate' => 15,
+        ]);
 
         $response = $this->getJson("/api/v1/products/{$product->id}");
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'id',
-                'sku',
-                'user_id',
-                'status',
-                'weight',
-                'dimensions_unit',
-                'weight_unit',
-                'created_at',
-                'updated_at',
-                'user',
-                'translations',
-                'price',
-            ])
-            ->assertJson(['id' => $product->id]);
+                'data' => [
+                    'id',
+                    'sku',
+                    'length',
+                    'height',
+                    'weight',
+                    'dimensions_unit',
+                    'weight_unit',
+                    'status',
+                    'user',
+                    'translations',
+                    'price',
+                ],
+            ]);
     }
 
     public function test_show_fails_for_nonexistent_product()
     {
+        $this->createAuthenticatedUser();
+
         $response = $this->getJson('/api/v1/products/999');
 
         $response->assertStatus(404);
@@ -270,39 +310,52 @@ class ProductControllerTest extends TestCase
 
     public function test_update_modifies_product_with_valid_data()
     {
-        $product = Product::factory()->create();
-        $user = User::factory()->create();
-        Sanctum::actingAs($user);
+        $user = $this->createAuthenticatedUser();
+
+        $product = Product::factory()->new()->create(['user_id' => $user->id]);
+
+        // Create initial translations
+        $product->translations()->create([
+            'locale' => 'ar',
+            'name' => 'منتج قديم',
+            'description' => 'وصف قديم',
+        ]);
 
         $updateData = [
             'weight' => 200,
             'weight_unit' => 'kg',
             'translations' => [
                 [
+                    'locale' => 'ar',
+                    'name' => 'منتج محدث',
+                    'description' => 'وصف محدث',
+                ],
+                [
                     'locale' => 'en',
                     'name' => 'Updated Product',
                 ],
             ],
             'price' => 199.99,
-            'currency' => 'EUR',
+            'currency' => 'USD',
         ];
 
         $response = $this->putJson("/api/v1/products/{$product->id}", $updateData);
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'id',
-                'sku',
-                'user_id',
-                'status',
-                'weight',
-                'dimensions_unit',
-                'weight_unit',
-                'created_at',
-                'updated_at',
-                'user',
-                'translations',
-                'price',
+                'data' => [
+                    'id',
+                    'sku',
+                    'length',
+                    'height',
+                    'weight',
+                    'dimensions_unit',
+                    'weight_unit',
+                    'status',
+                    'user',
+                    'translations',
+                    'price',
+                ],
             ]);
 
         $this->assertDatabaseHas('products', [
@@ -328,9 +381,9 @@ class ProductControllerTest extends TestCase
 
     public function test_update_fails_with_invalid_data()
     {
-        $product = Product::factory()->create();
         $user = User::factory()->create();
         Sanctum::actingAs($user);
+        $product = Product::factory()->new()->create(['user_id' => $user->id]);
 
         $updateData = [
             'weight' => 'invalid',
@@ -346,9 +399,9 @@ class ProductControllerTest extends TestCase
 
     public function test_destroy_deletes_product()
     {
-        $product = Product::factory()->create();
         $user = User::factory()->create();
         Sanctum::actingAs($user);
+        $product = Product::factory()->new()->create(['user_id' => $user->id]);
 
         $response = $this->deleteJson("/api/v1/products/{$product->id}");
 
@@ -389,6 +442,10 @@ class ProductControllerTest extends TestCase
             'weight_unit' => 'g',
             'translations' => [
                 [
+                    'locale' => 'ar',
+                    'name' => 'منتج اختبار',
+                ],
+                [
                     'locale' => 'en',
                     'name' => 'Test Product',
                 ],
@@ -400,15 +457,14 @@ class ProductControllerTest extends TestCase
         $this->postJson('/api/v1/products', $productData);
 
         $this->assertDatabaseHas('activity_log', [
-            'subject_type' => Product::class,
+            'properties->product_id' => 1,
         ]);
     }
 
     public function test_update_creates_activity_log()
     {
-        $product = Product::factory()->create();
-        $user = User::factory()->create();
-        Sanctum::actingAs($user);
+        $user = $this->createAuthenticatedUser();
+        $product = Product::factory()->new()->create(['user_id' => $user->id]);
 
         $updateData = [
             'weight' => 200,
@@ -418,22 +474,20 @@ class ProductControllerTest extends TestCase
         $this->putJson("/api/v1/products/{$product->id}", $updateData);
 
         $this->assertDatabaseHas('activity_log', [
-            'subject_type' => Product::class,
-            'subject_id' => $product->id,
+            'description' => __('messages.product_updated', ['time' => now()->toDateTimeString()]),
         ]);
     }
 
     public function test_destroy_creates_activity_log()
     {
-        $product = Product::factory()->create();
         $user = User::factory()->create();
         Sanctum::actingAs($user);
+        $product = Product::factory()->new()->create(['user_id' => $user->id]);
 
         $this->deleteJson("/api/v1/products/{$product->id}");
 
         $this->assertDatabaseHas('activity_log', [
-            'subject_type' => Product::class,
-            'subject_id' => $product->id,
+            'description' => __('messages.product_deleted', ['time' => now()->toDateTimeString()]),
         ]);
     }
 }

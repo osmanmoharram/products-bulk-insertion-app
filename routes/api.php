@@ -11,19 +11,21 @@ use App\Http\Controllers\Auth\AuthenticatedUserController;
 
 /** Authentication routes */
 Route::prefix('auth')->name('auth.')->group(function () {
-    Route::post('/register', RegisteredUserController::class)->name('register');
-    Route::post('/login', [AuthenticatedUserController::class, 'store'])->name('login');
+    Route::post('/register', RegisteredUserController::class)
+        ->name('register')
+        ->middleware('throttle:registration');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/login', [AuthenticatedUserController::class, 'store'])
+        ->name('login')
+        ->middleware('throttle:login');
+
+    Route::middleware(['auth:sanctum', 'throttle:auth'])->group(function () {
         Route::post('/logout', [AuthenticatedUserController::class, 'destroy'])->name('logout');
         Route::get('/profile', fn (Request $request) => $request->user())->name('profile');
     });
 });
 
-Route::middleware(['auth:sanctum'])->group(function () {
-    /** Product routes */
-    Route::apiResource('products', ProductController::class);
-
+Route::middleware(['auth:sanctum', 'throttle:auth'])->group(function () {
     /** Bulk products routes  */
     Route::prefix('/products')->name('products.')->group(function () {
         Route::prefix('/import')->name('import.')->group(function () {
@@ -33,6 +35,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         Route::get('/export', ProductExportController::class)->name('export');
     });
+
+    /** Product routes */
+    Route::apiResource('products', ProductController::class);
 
     /** Activity history routes */
     Route::get('/history', HistoryLogController::class)->name('history');

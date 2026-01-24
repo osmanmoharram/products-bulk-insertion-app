@@ -8,6 +8,8 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\ProductTranslation;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,8 @@ use Spatie\QueryBuilder\QueryBuilder;
 
 class ProductController extends Controller
 {
+    use AuthorizesRequests;
+
     /**
      * Display a listing of the resource.
      */
@@ -51,9 +55,11 @@ class ProductController extends Controller
                 AllowedSort::field('created_at'),
                 AllowedSort::field('updated_at'),
                 AllowedSort::field('name', 'translations.name'),
-                AllowedSort::field('price', 'price.price'),
+                AllowedSort::field('price', 'product_prices.price'),
             ])
             ->defaultSort('-created_at')
+            ->leftJoin('product_prices', 'products.id', '=', 'product_prices.product_id')
+            ->select('products.*')
             ->simplePaginate(min($request->get('per_page', 50), 100));
 
         return ProductResource::collection($products)->response();
@@ -65,7 +71,7 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request): JsonResponse
     {
         /** @var Product */
-        $product = DB::transaction(function () use ($request): Product {
+        $product = DB::transaction(function () use ($request) {
             /** @var Product */
             $product = Product::create($request->productAttributes());
 
@@ -100,6 +106,8 @@ class ProductController extends Controller
      */
     public function show(Product $product): JsonResponse
     {
+        $this->authorize('view', $product);
+
         return (new ProductResource($product))->response();
     }
 
@@ -108,6 +116,8 @@ class ProductController extends Controller
      */
     public function update(UpdateProductRequest $request, Product $product): JsonResponse
     {
+        $this->authorize('update', $product);
+
         $product = DB::transaction(function () use ($request, $product) {
             $product->update($request->productAttributes());
 
@@ -139,6 +149,8 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): JsonResponse
     {
+        $this->authorize('delete', $product);
+
         DB::transaction(function () use ($product) {
             $product->user()->decrement('products_count');
 

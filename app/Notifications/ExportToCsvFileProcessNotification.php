@@ -16,7 +16,7 @@ class ExportToCsvFileProcessNotification extends Notification implements ShouldQ
         private string $message,
         private ?string $downloadUrl,
         private int $totalExported,
-        private string $locale = 'ar'
+        public $locale = 'ar'
     ) {}
 
     public function via(object $notifiable): array

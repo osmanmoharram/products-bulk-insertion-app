@@ -13,9 +13,9 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Spatie\Activitylog\Facades\Activity;
 use Spatie\SimpleExcel\SimpleExcelReader;
 
 class ImportProductsFromCsvJob implements ShouldQueue
@@ -25,8 +25,8 @@ class ImportProductsFromCsvJob implements ShouldQueue
     public $timeout = 600; // 10 minutes
 
     public function __construct(
-        private int $userId,
-        private string $filePath
+        public int $userId,
+        public string $filePath
     ) {}
 
     public function handle(): void
@@ -45,27 +45,30 @@ class ImportProductsFromCsvJob implements ShouldQueue
         }
 
         try {
+
             $reader = SimpleExcelReader::create($this->filePath);
             $rows = $reader->getRows();
 
             $totalRowsCount = $rows->count();
+
             $createdProductsCount = 0;
             $updatedProductsCount = 0;
             $failedProductsCount = 0;
             $errors = [];
 
             $rows->each(function ($row, $index) use (
-                &$totalRowsCount,
                 &$createdProductsCount,
                 &$updatedProductsCount,
                 &$failedProductsCount,
                 &$errors
             ) {
+
                 $rowNumber = $index + 2; // +2 because index starts at 0 and we have headers
 
-                // Validate row data
+                $existingProduct = Product::where('sku', $row['sku'])->where('user_id', $this->userId)->first();
+
                 $validator = Validator::make($row, [
-                    'sku' => ['required', 'string', 'max:100', Rule::unique(Product::class, 'sku')->where('user_id', $this->userId)],
+                    'sku' => ['required', 'string', 'max:100', Rule::unique(Product::class, 'sku')->where('user_id', $this->userId)->ignore($existingProduct?->id)],
                     'weight' => ['required', 'numeric', 'min:0'],
                     'length' => ['nullable', 'numeric', 'min:0'],
                     'height' => ['nullable', 'numeric', 'min:0'],
@@ -91,16 +94,10 @@ class ImportProductsFromCsvJob implements ShouldQueue
                     return;
                 }
 
-                DB::transaction(function () use ($row, &$createdProductsCount, &$updatedProductsCount) {
-                    $product = Product::where([
-                        'user_id' => $this->userId,
-                        'sku' => $row['sku']
-                    ])
-
-                        ->first();
+                DB::transaction(function () use ($row, $existingProduct, &$createdProductsCount, &$updatedProductsCount) {
+                    $product = $existingProduct;
 
                     if ($product) {
-                        // Update existing product
                         $updatedProductsCount++;
                         $product->update([
                             'weight' => $row['weight'],
@@ -110,16 +107,14 @@ class ImportProductsFromCsvJob implements ShouldQueue
                             'weight_unit' => $row['weight_unit'],
                         ]);
 
-                        // Update translations
-                        $product->translations()->delete();
                         $this->createTranslations($product, $row);
 
-                        // Update price
                         $product->price()->update([
                             'price' => $row['price'],
                             'currency' => $row['currency'],
                             'tax_rate' => $row['tax_rate'] ?? 0,
                         ]);
+
                     } else {
                         // Create new product
                         $product = Product::create([
@@ -135,10 +130,8 @@ class ImportProductsFromCsvJob implements ShouldQueue
                         $product->user()->increment('products_count');
                         $createdProductsCount++;
 
-                        // Create translations
                         $this->createTranslations($product, $row);
 
-                        // Create price
                         $product->price()->create([
                             'price' => $row['price'],
                             'currency' => $row['currency'],
@@ -169,33 +162,48 @@ class ImportProductsFromCsvJob implements ShouldQueue
                     'exception' => $e->getMessage(),
                 ],
             ], 'فشل في معالجة الملف: '.$e->getMessage());
+        } finally {
+            // Clean up the uploaded file
+            if (file_exists($this->filePath)) {
+                unlink($this->filePath);
+            }
         }
     }
 
     private function createTranslations(Product $product, array $row): void
     {
-        $translations = [
+        // Create or update Arabic translation
+        $product->translations()->updateOrCreate(
+            ['locale' => Locale::AR->value],
             [
-                'locale' => Locale::AR->value,
                 'name' => $row['name_ar'],
                 'description' => $row['description_ar'] ?? null,
-            ],
-        ];
+            ]
+        );
 
+        // Create or update English translation if provided
         if (! empty($row['name_en'])) {
-            $translations[] = [
-                'locale' => Locale::EN->value,
-                'name' => $row['name_en'],
-                'description' => $row['description_en'] ?? null,
-            ];
+            $product->translations()->updateOrCreate(
+                ['locale' => Locale::EN->value],
+                [
+                    'name' => $row['name_en'],
+                    'description' => $row['description_en'] ?? null,
+                ]
+            );
         }
-
-        $product->translations()->createMany($translations);
     }
 
     private function logSuccess(array $data, string $notificationMessage): void
     {
-        Activity::log($data);
+        // Get the first created product to use as subject
+        $firstProduct = Product::where('user_id', $this->userId)->latest()->first();
+
+        $activity = activity();
+        if ($firstProduct) {
+            $activity->performedOn($firstProduct);
+        }
+
+        $activity->withProperties($data)->log($notificationMessage);
 
         $user = \App\Models\User::find($this->userId);
         if ($user) {
@@ -205,7 +213,9 @@ class ImportProductsFromCsvJob implements ShouldQueue
 
     private function logFailure(array $data, string $notificationMessage): void
     {
-        Activity::log($data);
+        activity()
+            ->withProperties($data)
+            ->log($notificationMessage);
 
         $user = \App\Models\User::find($this->userId);
         if ($user) {

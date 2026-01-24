@@ -161,7 +161,10 @@ class AuthenticatedUserControllerTest extends TestCase
         $response = $this->postJson('/api/v1/auth/login', $loginData);
 
         $response->assertStatus(200);
-        $this->assertEquals($existingToken->plainTextToken, $response->json('token'));
+
+        // For existing tokens, we need to reconstruct the expected token format
+        $expectedToken = $existingToken->accessToken->id.'|'.$existingToken->accessToken->token;
+        $this->assertEquals($expectedToken, $response->json('token'));
     }
 
     public function test_user_can_logout_with_valid_token()
@@ -208,7 +211,7 @@ class AuthenticatedUserControllerTest extends TestCase
                 'name',
                 'email',
                 'slug',
-                'products_count',
+                'email_verified_at',
                 'created_at',
                 'updated_at',
             ])

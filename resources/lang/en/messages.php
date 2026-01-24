@@ -28,4 +28,10 @@ return [
     'user_logged_out' => 'User logged out at {time}',
     'user_logged_in' => 'User logged in at {time}',
     'user_registered' => 'New user registered at {time}',
+    'bilingual_welcome' => 'Welcome | أهلاً بك',
+    'operation_success' => 'Operation completed successfully | تمت العملية بنجاح',
+    'invalid_file_format' => 'Invalid file format. Please upload a CSV file.',
+    'invalid_file_template' => 'Invalid CSV file template. Please upload a valid CSV file.',
+    'file_import_success' => 'File import success',
+    'file_not_found' => 'File not found',
 ];

@@ -85,7 +85,15 @@ class UpdateProductRequest extends FormRequest
      */
     public function translationsAttributes(): array
     {
-        return $this->safe()->only(['translations'])['translations'];
+        $translations = $this->safe()->only(['translations'])['translations'];
+
+        return array_map(function ($translation) {
+            $translation['name'] = \App\Actions\SanitizeInput::execute($translation['name']);
+            if (isset($translation['description'])) {
+                $translation['description'] = \App\Actions\SanitizeInput::execute($translation['description']);
+            }
+            return $translation;
+        }, $translations);
     }
 
     /**
