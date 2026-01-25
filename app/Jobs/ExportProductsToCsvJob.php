@@ -28,15 +28,15 @@ class ExportProductsToCsvJob implements ShouldQueue
             // Create export directory if it doesn't exist
             $exportPath = "exports/user-{$this->userId}";
 
-            if (! Storage::disk('private')->exists($exportPath)) {
-                Storage::disk('private')->makeDirectory($exportPath);
+            if (! Storage::disk('public')->exists($exportPath)) {
+                Storage::disk('public')->makeDirectory($exportPath);
             }
 
             $filename = 'products-export-'.now()->format('Y_m_d_H_i_s').'.csv';
             $filePath = "{$exportPath}/{$filename}";
 
             // Initialize writer with headers
-            $writer = SimpleExcelWriter::create(Storage::disk('private')->path($filePath));
+            $writer = SimpleExcelWriter::create(Storage::disk('public')->path($filePath));
 
             // Add header row
             $writer->addRow([
