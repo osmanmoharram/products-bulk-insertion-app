@@ -10,9 +10,12 @@ use App\Http\Controllers\ProductImportController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AuthenticatedUserController;
 
+
+Route::get('/', HomeController::class)->name('home');
+
 /** Authentication routes */
 Route::prefix('auth')->name('auth.')->group(function () {
-    Route::get('/', HomeController::class)->name('home');
+    Route::get('/', fn () => redirect()->route('home'));
     
     Route::post('/register', RegisteredUserController::class)
         ->name('register')
