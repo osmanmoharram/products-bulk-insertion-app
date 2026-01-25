@@ -44,19 +44,6 @@ services:
     networks:
       - products_network
 
-  # Redis service removed - application uses sync queue driver
-  # Uncomment below if you need Redis for other purposes
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: products_redis
-  #   restart: unless-stopped
-  #   ports:
-  #     - "6379:6379"
-  #   volumes:
-  #     - redis_data:/data
-  #   networks:
-  #     - products_network
-
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: products_phpmyadmin
@@ -78,4 +65,3 @@ networks:
 
 volumes:
   mysql_data:
-  # redis_data:  # Uncomment if using Redis service
