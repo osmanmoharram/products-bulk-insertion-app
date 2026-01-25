@@ -33,6 +33,17 @@
    - 🗄️ **phpMyAdmin**: http://localhost:8080
    - 🗄️ **MySQL**: localhost:3307
 
+### ⚠️ **Important - If You Get 404 Error:**
+
+Due to Docker timing issues, you might see a **404 error** when first visiting the application. This happens because Nginx starts before PHP-FPM is fully ready.
+
+**Solution:** Run this command:
+```bash
+docker-compose restart
+```
+
+Wait 10-15 seconds after the restart, then refresh your browser. The application should load correctly. This is a common Docker timing issue and the restart ensures all services start in the proper order.
+
 ## 📋 Available Services
 
 | Service | Container Name | Port | Description |
