@@ -36,7 +36,8 @@ COPY docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Install dependencies
-RUN composer install --no-dev --optimize-autoloader
+# Using update instead of install to regenerate lock file with PHP 8.3 compatible versions
+RUN composer update --no-dev --optimize-autoloader --no-interaction
 
 # Expose port
 EXPOSE 9000
