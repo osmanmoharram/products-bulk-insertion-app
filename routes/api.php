@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\HistoryLogController;
 use App\Http\Controllers\ProductExportController;
@@ -11,6 +12,8 @@ use App\Http\Controllers\Auth\AuthenticatedUserController;
 
 /** Authentication routes */
 Route::prefix('auth')->name('auth.')->group(function () {
+    Route::get('/', HomeController::class)->name('home');
+    
     Route::post('/register', RegisteredUserController::class)
         ->name('register')
         ->middleware('throttle:registration');
@@ -42,3 +45,6 @@ Route::middleware(['auth:sanctum', 'throttle:auth'])->group(function () {
     /** Activity history routes */
     Route::get('/history', HistoryLogController::class)->name('history');
 });
+
+// Fallback route for unsupported API endpoints
+Route::fallback([App\Http\Controllers\FallbackController::class, 'api']);

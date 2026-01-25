@@ -31,8 +31,7 @@
 3. **Access the application:**
    - 🌐 **Application**: http://localhost:8000
    - 🗄️ **phpMyAdmin**: http://localhost:8080
-   - 📊 **Redis**: localhost:6379
-   - 🗄️ **MySQL**: localhost:3306
+   - 🗄️ **MySQL**: localhost:3307
 
 ## 📋 Available Services
 
@@ -40,9 +39,10 @@
 |---------|----------------|------|-------------|
 | App | `products_app` | - | PHP 8.3 FPM |
 | Nginx | `products_nginx` | 8000 | Web Server |
-| MySQL | `products_mysql` | 3306 | Database |
-| Redis | `products_redis` | 6379 | Cache/Queue |
+| MySQL | `products_mysql` | 3307 | Database |
 | phpMyAdmin | `products_phpmyadmin` | 8080 | DB Management |
+
+> **Note**: Redis service has been removed. The application uses `sync` queue driver and file-based caching/sessions. Redis is commented out in `docker-compose.yml` if needed.
 
 ## 🛠️ Useful Commands
 
@@ -127,22 +127,26 @@ DB_HOST=mysql
 DB_DATABASE=products_bulk_insertion
 DB_USERNAME=products_user
 DB_PASSWORD=secret
+DB_PORT=3306
 
-# Cache/Session
-CACHE_DRIVER=redis
-SESSION_DRIVER=redis
-REDIS_HOST=redis
+# Queue (sync processes jobs immediately, no worker needed)
+QUEUE_CONNECTION=sync
+
+# Cache/Session (file-based, no Redis required)
+CACHE_STORE=file
+SESSION_DRIVER=file
 
 # Application
 APP_URL=http://localhost:8000
 ```
 
 ### Database Access
-- **Host**: localhost
-- **Port**: 3306
+- **Host**: localhost (or `mysql` from within Docker network)
+- **Port**: 3307 (host) → 3306 (container)
 - **Database**: products_bulk_insertion
 - **Username**: products_user
 - **Password**: secret
+- **Root Password**: root
 
 ## 🐛 Troubleshooting
 
@@ -182,6 +186,8 @@ docker-compose logs mysql
 - File uploads are configured for 10MB max size (for CSV imports)
 - Rate limiting is disabled for development
 - All Laravel caches are automatically configured on startup
+- Queue jobs run synchronously (no queue worker needed)
+- Cache and sessions use file-based storage (no Redis required)
 
 ## 🔄 Production Deployment
 
@@ -193,6 +199,8 @@ For production deployment:
 4. Set up SSL certificates
 5. Configure proper rate limiting
 6. Use environment-specific secrets instead of default passwords
+7. (Optional) Switch to Redis/database queue driver if needed for background processing
+8. (Optional) Switch to Redis for caching if needed for better performance
 
 ## 📞 Support
 

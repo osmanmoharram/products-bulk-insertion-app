@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
             $table->decimal('price', 10, 2);
             $table->unsignedSmallInteger('tax_rate')->default(0);
-            $table->enum('currency', Currency::cases());
+            $table->enum('currency', ['USD', 'SAR']);
             $table->timestamps();
             $table->softDeletes();
 

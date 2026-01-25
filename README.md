@@ -29,7 +29,9 @@ The setup script automatically:
 - ✅ Creates `.env` file from template
 - ✅ Generates Laravel application key
 - ✅ Builds Docker containers
-- ✅ Starts all services (Nginx, PHP, MySQL, Redis)
+- ✅ Starts all services (Nginx, PHP, MySQL)
+- ✅ Installs Composer dependencies
+- ✅ Sets up proper file permissions
 - ✅ Runs database migrations
 - ✅ Caches configuration for optimal performance
 
@@ -63,8 +65,12 @@ DB_DATABASE=products_bulk_insertion
 DB_USERNAME=your_username
 DB_PASSWORD=your_password
 
-# Queue configuration
-QUEUE_CONNECTION=redis
+# Queue configuration (sync runs jobs immediately, no queue worker needed)
+QUEUE_CONNECTION=sync
+
+# Cache and Session (using file-based storage)
+CACHE_STORE=file
+SESSION_DRIVER=file
 
 # Application URL
 APP_URL=http://localhost:8000
@@ -108,7 +114,7 @@ The application will be available at `http://localhost:8000`.
 - PHP 8.3 or higher
 - Composer
 - MySQL or PostgreSQL database
-- Redis (for queue processing)
+- Docker and Docker Compose (for Docker setup)
 
 ## Installation
 
@@ -143,8 +149,12 @@ DB_DATABASE=products_bulk_insertion
 DB_USERNAME=your_username
 DB_PASSWORD=your_password
 
-# Queue configuration
-QUEUE_CONNECTION=redis
+# Queue configuration (sync runs jobs immediately, no queue worker needed)
+QUEUE_CONNECTION=sync
+
+# Cache and Session (using file-based storage)
+CACHE_STORE=file
+SESSION_DRIVER=file
 
 # Application URL
 APP_URL=http://localhost:8000
@@ -180,18 +190,15 @@ php artisan serve
 
 The application will be available at `http://localhost:8000`.
 
-### Queue Worker
+### Queue Processing
 
-Start the queue worker to process background jobs:
+The application uses the `sync` queue driver by default, which processes jobs immediately. No queue worker is needed.
+
+For production environments, you may want to switch to a database or Redis queue driver and run a queue worker:
 
 ```bash
+# Change QUEUE_CONNECTION in .env to 'database' or 'redis'
 php artisan queue:work
-```
-
-For production, use:
-
-```bash
-php artisan queue:work --daemon
 ```
 
 ## API Endpoints
@@ -337,20 +344,25 @@ php artisan test --coverage
 
 ## Queue Configuration
 
-For production environments, configure your queue driver in `.env`:
+The application uses the `sync` queue driver by default, which processes jobs immediately without requiring a queue worker.
+
+For production environments, you can configure a different queue driver in `.env`:
 
 ```env
-# For Redis
-QUEUE_CONNECTION=redis
-REDIS_HOST=127.0.0.1
-REDIS_PASSWORD=null
-REDIS_PORT=6379
+# Sync (default - processes jobs immediately)
+QUEUE_CONNECTION=sync
 
-# For Database
+# Database queue (requires jobs table migration)
 QUEUE_CONNECTION=database
+# Run: php artisan queue:table && php artisan migrate
 
-# For Supervisor (recommended for production)
-# Install supervisor and configure it to run queue workers
+# Redis queue (requires Redis server)
+# QUEUE_CONNECTION=redis
+# REDIS_HOST=127.0.0.1
+# REDIS_PORT=6379
+
+# For production with database/redis queues, use Supervisor:
+# Install supervisor and configure it to run: php artisan queue:work
 ```
 
 ## File Storage
@@ -397,7 +409,7 @@ Language files are located in:
 
 - **Database Indexing**: Proper indexes on frequently queried columns
 - **Query Optimization**: Efficient queries with proper relationships
-- **Caching**: Redis-based caching for frequently accessed data
+- **Caching**: File-based caching for frequently accessed data (can be switched to Redis for production)
 - **Chunked Processing**: Large datasets processed in chunks to prevent memory issues
 
 ## Contributing
@@ -499,7 +511,7 @@ For issues and questions:
 1. Set `APP_ENV=production` in `.env`
 2. Set `APP_DEBUG=false`
 3. Configure production database
-4. Set up Redis for queues and caching
+4. (Optional) Set up Redis for queues and caching if needed
 5. Configure SSL certificates
 6. Set up proper file permissions
 7. Configure backup strategy
@@ -526,9 +538,10 @@ cd products-bulk-insertion-app
 #### Docker Services Included
 - **Nginx** (port 8000) - Web server
 - **PHP 8.3 FPM** - Application server  
-- **MySQL 8.0** (port 3306) - Database
-- **Redis** (port 6379) - Cache/Queue
+- **MySQL 8.0** (port 3307) - Database
 - **phpMyAdmin** (port 8080) - Database management
+
+> **Note**: Redis is not included by default. The application uses `sync` queue driver and file-based caching/sessions. Redis service is commented out in `docker-compose.yml` if you need it for other purposes.
 
 #### Docker Commands
 ```bash

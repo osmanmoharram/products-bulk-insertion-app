@@ -106,7 +106,7 @@ Soft deletes the product. Only owners can delete.
 ### Export Products to CSV
 `GET /products/export` (Authorized)
 
-Dispatches an asynchronous job to export all user's products to a CSV file.
+Exports all user's products to a CSV file. The export is processed immediately (using sync queue driver).
 - **Response (200)**:
   ```json
   {
@@ -115,14 +115,16 @@ Dispatches an asynchronous job to export all user's products to a CSV file.
   }
   ```
 - **Notification**: The user will receive a system notification with a download link once the file is ready.
+- **Note**: With the default `sync` queue driver, exports are processed immediately. For production with large datasets, consider switching to a database or Redis queue driver.
 
 ### Import Products from CSV
 `POST /products/import` (Authorized)
 
-Upload a CSV file to bulk create/update products.
+Upload a CSV file to bulk create/update products. The import is processed immediately (using sync queue driver).
 - **Form Data**:
   - `import_file`: file (mimes: csv, txt)
 - **Response (200)**: Job dispatched notification.
+- **Note**: With the default `sync` queue driver, imports are processed immediately. For production with large files, consider switching to a database or Redis queue driver.
 
 ### Download Import Template
 `GET /products/import/template` (Authorized)
